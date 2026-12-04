@@ -53,6 +53,9 @@ SHA-256 `5186f3747fbd6f944ad4e62b09a624c6f2019734260057e348dcdf096da9d4d2`).
 - **Frozen `core-objective-v2` `TEST` (`144` samples, `TMLA-0001-SFT` + PDA):**
   task accuracy = `11.81%` (`17/144`), selective accuracy = `100.0%` (`17/17`),
   abstention = `88.19%` (`100%` on `boolean_logic`, `6.25%` on `deterministic_sequences`).
+- **Frozen `core-objective-v3` `TEST` (`576` samples, `TMLA-0001-SFT-V3` + live BPE PDA, `ADR-0006`):**
+  task accuracy = **`15.97%`** (`92/576`, `95%` CI `[0.1319, 0.1892]`), selective accuracy = **`100.0%`**,
+  coverage = `15.97%`, `ECE = 0.0739`, `Brier = 0.1060`, median latency `68.42 ms`.
 
 ## Known limitations
 
@@ -66,3 +69,5 @@ supported by independent verification.
   `2ed2e69f8c5e210c33feeecdd5527ebc5055b909446844aca4824c76be84bcfa`
 - `artifacts/checkpoints/TMLA-0001-SFT/checkpoint.pt`:
   `4f0ea64bfe9253102722f38511a4674f0331ad11ff00329ce38e48f3efa724b1`
+- `artifacts/checkpoints/TMLA-0001-SFT-V3/checkpoint.pt`:
+  `940d0e8c622818ce68aa2a8c09491ad859c30ab2ee1233b0bcad29a681bc06eb`

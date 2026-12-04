@@ -13,6 +13,10 @@ class SymbolicError(ValueError):
     """Raised when a symbolic request is unsupported or ambiguous."""
 
 
+MAX_EXPRESSION_LENGTH = 1024
+MAX_CONSTRAINT_DOMAIN = 10_000
+
+
 T = TypeVar("T")
 
 
@@ -46,6 +50,8 @@ def _fraction(node: ast.AST) -> Fraction:
 
 
 def exact_arithmetic(expression: str) -> ReasoningResult[str]:
+    if len(expression) > MAX_EXPRESSION_LENGTH:
+        raise SymbolicError("expression exceeds maximum safe length")
     if not re.fullmatch(r"[0-9+*/().\s-]+", expression):
         raise SymbolicError("arithmetic input contains unsupported characters")
     try:
@@ -56,6 +62,8 @@ def exact_arithmetic(expression: str) -> ReasoningResult[str]:
 
 
 def solve_linear_equation_text(expression: str) -> ReasoningResult[str]:
+    if len(expression) > MAX_EXPRESSION_LENGTH:
+        raise SymbolicError("expression exceeds maximum safe length")
     if not re.fullmatch(r"[0-9xX+*/().=\s-]+", expression):
         raise SymbolicError("equation contains unsupported characters")
     if expression.count("=") != 1 or expression.lower().count("x") != 1:
@@ -86,6 +94,8 @@ def solve_linear_equation_text(expression: str) -> ReasoningResult[str]:
 
 
 def evaluate_boolean(expression: str) -> ReasoningResult[bool]:
+    if len(expression) > MAX_EXPRESSION_LENGTH:
+        raise SymbolicError("expression exceeds maximum safe length")
     if not re.fullmatch(r"[A-Za-z()\s]+", expression):
         raise SymbolicError("Boolean input contains unsupported characters")
 
@@ -113,6 +123,8 @@ def solve_integer_constraints(
 ) -> ReasoningResult[tuple[int, ...]]:
     if lower > upper:
         raise SymbolicError("constraint bounds are inverted")
+    if (upper - lower) > MAX_CONSTRAINT_DOMAIN:
+        raise SymbolicError("constraint domain exceeds maximum safe bound")
     operations = {
         "<": lambda value, bound: value < bound,
         "<=": lambda value, bound: value <= bound,

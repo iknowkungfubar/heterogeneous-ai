@@ -572,10 +572,7 @@ class TokenPrefixMap:
         return cls(pieces, eos_id=eos_id, special_ids=special_ids)
 
     @classmethod
-    def from_tokenizer_file(cls, tokenizer_path: Path) -> TokenPrefixMap:
-        from tokenizers import Tokenizer
-
-        tok = Tokenizer.from_file(str(tokenizer_path))
+    def from_tokenizer(cls, tok: Any) -> TokenPrefixMap:
         size = tok.get_vocab_size()
         special_tokens = {"<pad>", "<unk>", "<bos>", "<eos>"}
         special_ids: set[int] = set()
@@ -600,6 +597,69 @@ class TokenPrefixMap:
             eos_id=int(eos_id) if eos_id is not None else None,
             special_ids=special_ids,
         )
+
+    @classmethod
+    def from_tokenizer_file(cls, tokenizer_path: Path) -> TokenPrefixMap:
+        from tokenizers import Tokenizer
+
+        tok = Tokenizer.from_file(str(tokenizer_path))
+        return cls.from_tokenizer(tok)
+
+
+_FALLBACK_SEED_CORPUS: tuple[str, ...] = (
+    '{"answer": "positive"} {"answer": "negative"} {"answer": "library"}',
+    '{"answer": "greenhouse"} {"answer": "observatory"} {"answer": "courtyard"}',
+    '{"op": "arithmetic", "formal_expr": "6 * 5 - 3"}',
+    '{"op": "linear_equations", "formal_expr": "4*x + 15 = 31"}',
+    '{"op": "unit_conversion", "formal_expr": "convert 15 km to m"}',
+    '{"op": "date_arithmetic", "formal_expr": "2026-05-14 + 12 days"}',
+    '{"op": "arithmetic", "formal_expr": "12 * 8 + 7"}',
+    '{"op": "linear_equations", "formal_expr": "3*x - 5 = 16"}',
+    '{"op": "unit_conversion", "formal_expr": "convert 18 h to min"}',
+    '{"op": "date_arithmetic", "formal_expr": "2026-09-22 - 14 days"}',
+    "positive negative yes no true false",
+    "0123456789 +-*/()=.,:_{}\"[]",
+    "Story: Question: Options: arithmetic linear_equations unit_conversion date_arithmetic",
+)
+_FALLBACK_BPE_CACHE: tuple[Any, TokenPrefixMap] | None = None
+
+
+def build_fallback_bpe_assets() -> tuple[Any, TokenPrefixMap]:
+    """Build a deterministic in-memory ByteLevel BPE fallback for fresh clones without artifacts."""
+    global _FALLBACK_BPE_CACHE
+    if _FALLBACK_BPE_CACHE is not None:
+        return _FALLBACK_BPE_CACHE
+
+    from tokenizers import Tokenizer
+    from tokenizers.decoders import ByteLevel as ByteLevelDecoder
+    from tokenizers.models import BPE
+    from tokenizers.pre_tokenizers import ByteLevel
+    from tokenizers.trainers import BpeTrainer
+
+    tok = Tokenizer(BPE(unk_token="<unk>", byte_fallback=True))
+    tok.pre_tokenizer = ByteLevel(add_prefix_space=False)
+    tok.decoder = ByteLevelDecoder()
+    trainer = BpeTrainer(
+        vocab_size=512,
+        special_tokens=["<pad>", "<unk>", "<bos>", "<eos>"],
+        initial_alphabet=ByteLevel.alphabet(),
+        show_progress=False,
+    )
+    tok.train_from_iterator(_FALLBACK_SEED_CORPUS, trainer=trainer)
+    pmap = TokenPrefixMap.from_tokenizer(tok)
+    _FALLBACK_BPE_CACHE = (tok, pmap)
+    return tok, pmap
+
+
+def load_or_build_bpe_assets(tokenizer_path: Path) -> tuple[Any, TokenPrefixMap, bool]:
+    """Load canonical tokenizer assets when present on disk, or use deterministic fallback."""
+    if tokenizer_path.is_file():
+        from tokenizers import Tokenizer
+
+        tok = Tokenizer.from_file(str(tokenizer_path))
+        return tok, TokenPrefixMap.from_tokenizer(tok), True
+    tok, pmap = build_fallback_bpe_assets()
+    return tok, pmap, False
 
 
 def compute_redundancy_score(c: int, n: int, g_min: float = 0.1) -> float:

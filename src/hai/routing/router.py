@@ -209,13 +209,17 @@ def load_router_artifact(output_dir: Path) -> dict[str, Any]:
     if not router_path.is_file():
         raise RouterError(f"router artifact does not exist: {router_path}")
     sidecar = output_dir / "router.json.sha256"
-    if sidecar.is_file():
-        expected = sidecar.read_text(encoding="utf-8").strip().split()[0].lower()
-        actual = sha256_file(router_path)
-        if actual != expected:
-            raise RouterError(
-                f"router artifact SHA-256 mismatch: expected {expected}, got {actual}"
-            )
+    if not sidecar.is_file():
+        raise RouterError(f"router SHA-256 sidecar missing: {sidecar}")
+    tokens = sidecar.read_text(encoding="utf-8").strip().split()
+    if not tokens:
+        raise RouterError(f"router SHA-256 sidecar is empty: {sidecar}")
+    expected = tokens[0].lower()
+    actual = sha256_file(router_path)
+    if actual != expected:
+        raise RouterError(
+            f"router artifact SHA-256 mismatch: expected {expected}, got {actual}"
+        )
     return json.loads(router_path.read_text(encoding="utf-8"))
 
 

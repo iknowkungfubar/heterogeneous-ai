@@ -34,6 +34,9 @@ basis-level gated `FactorEngram` N-gram memory and frozen `TRAIN`-compiled 18-ch
 - **Frozen `core-objective-v2` `TEST` (`HYBR-0001-SFT` + PDA):**
   task accuracy = `14.58%` (`21/144`), selective accuracy = `100.0%` (`21/21`),
   highest standalone accuracy among all three neural-only specialists.
+- **Frozen `core-objective-v3` `TEST` (`576` samples, `HYBR-0001-SFT-V3` + live BPE PDA, `ADR-0006`):**
+  task accuracy = **`31.77%`** (`183/576`, `95%` CI `[0.2795, 0.3559]`), selective accuracy = **`100.0%`**,
+  coverage = `31.77%`, `ECE = 0.0358`, `Brier = 0.0429`, median latency `115.05 ms` (highest standalone neural accuracy).
 
 ## Checkpoints and SHA-256
 
@@ -41,3 +44,5 @@ basis-level gated `FactorEngram` N-gram memory and frozen `TRAIN`-compiled 18-ch
   `48df15140b4e411ee7bad8cbf606ed33f13ebd8f457b1d18a42e1b5717777f5d`
 - `artifacts/checkpoints/HYBR-0001-SFT/checkpoint.pt`:
   `1be8a4d749f8f61907851ac616a1aca9edd30610785aef46b3f1c2d530d892b4`
+- `artifacts/checkpoints/HYBR-0001-SFT-V3/checkpoint.pt`:
+  `10b94ba929380947e5ca9f9bba89cf560a10b39dea0222d9f02bec5e9d1cd524`

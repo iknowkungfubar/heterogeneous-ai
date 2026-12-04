@@ -1072,13 +1072,27 @@ def save_wtable_bank(bank: WTableBank, output_dir: Path) -> dict[str, Any]:
 
 def load_wtable_bank(output_dir: Path) -> WTableBank:
     """Verify SHA-256 manifest before loading a compiled WTableBank."""
+    from pathlib import PurePosixPath
+
     manifest_path = output_dir / "manifest.json"
     if not manifest_path.is_file():
         raise WTableGovernanceError(f"wtable manifest missing: {manifest_path}")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     if manifest.get("split") != "train":
         raise WTableGovernanceError("refusing to load wtable compiled from non-TRAIN split")
-    table_path = output_dir / manifest["table_file"]
+    raw_table_file = manifest.get("table_file")
+    if (
+        not isinstance(raw_table_file, str)
+        or not raw_table_file.strip()
+        or "\x00" in raw_table_file
+        or Path(raw_table_file).is_absolute()
+        or ".." in PurePosixPath(raw_table_file).parts
+        or PurePosixPath(raw_table_file).name != raw_table_file
+    ):
+        raise WTableGovernanceError(
+            f"unsafe table_file path in wtable manifest: {raw_table_file!r}"
+        )
+    table_path = output_dir / raw_table_file
     if not table_path.is_file():
         raise WTableGovernanceError(f"wtable archive missing: {table_path}")
     actual_sha = sha256_file(table_path)

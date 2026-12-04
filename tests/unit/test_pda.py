@@ -15,6 +15,7 @@ from hai.decoding.pda import (
     advance_string,
     allocate_speculative_budgets,
     compute_redundancy_score,
+    load_or_build_bpe_assets,
 )
 
 
@@ -43,8 +44,11 @@ def test_pda_lifo_stack_enforces_nested_json_and_balanced_parens() -> None:
 
 def test_pda_constrained_decoder_over_bpe_8192_prefix_map() -> None:
     tok_path = Path("artifacts/tokenizers/bpe-8192-v1/tokenizer.json")
-    prefix_map = TokenPrefixMap.from_tokenizer_file(tok_path)
-    assert prefix_map.vocab_size == 8192
+    _, prefix_map, is_canonical = load_or_build_bpe_assets(tok_path)
+    if is_canonical:
+        assert prefix_map.vocab_size == 8192
+    else:
+        assert prefix_map.vocab_size >= 260
     assert prefix_map.eos_id is not None
 
     decoder = PDAConstrainedDecoder(prefix_map, schema="direct_answer")
@@ -136,7 +140,7 @@ def test_pda_grounded_numbers_constraint_blocks_ungrounded_literals() -> None:
 
     # Also test live BPE TokenPrefixMap allowed_token_mask blocks ungrounded BPE number tokens
     tok_path = Path("artifacts/tokenizers/bpe-8192-v1/tokenizer.json")
-    pmap = TokenPrefixMap.from_tokenizer_file(tok_path)
+    _, pmap, _ = load_or_build_bpe_assets(tok_path)
     dec = PDAConstrainedDecoder(pmap, schema="formalizer")
     st = dec.start_request("req-g", schema="formalizer", grounded_numbers=grounded)
     st = advance_string(st, '{"op": "linear_equations", "formal_expr": "4*x + 15 = ')

@@ -169,8 +169,8 @@ def test_core_v2_end_to_end_neuro_symbolic_beats_baselines(tmp_path: Path) -> No
 
 def test_core_v2_with_live_scratch_neural_models_in_pool(tmp_path: Path) -> None:
     torch = pytest.importorskip("torch", exc_type=ImportError)
-    from tokenizers import Tokenizer
 
+    from hai.decoding.pda import load_or_build_bpe_assets
     from hai.models.hybrid_core import HybridSequenceModel
 
     bench_cfg, router_cfg, ablation_cfg, manifest_path = _setup_v2_benchmark(
@@ -180,8 +180,8 @@ def test_core_v2_with_live_scratch_neural_models_in_pool(tmp_path: Path) -> None
     train_records = _read_records(tmp_path, manifest, "train")
 
     tok_path = Path("artifacts/tokenizers/bpe-8192-v1/tokenizer.json")
-    tok = Tokenizer.from_file(str(tok_path))
-    vocab_size = len(json.loads(tok_path.read_text(encoding="utf-8"))["model"]["vocab"])
+    tok, _, _ = load_or_build_bpe_assets(tok_path)
+    vocab_size = tok.get_vocab_size()
     torch.manual_seed(1337)
 
     neural_models = {}
@@ -298,15 +298,13 @@ def test_core_v3_benchmark_shared_lexicon_and_no_formal_target_leakage(tmp_path:
 
 def test_live_bpe_pda_decoder_budgets_and_no_char_playback() -> None:
     import numpy as np
-    from tokenizers import Tokenizer
 
     import hai.experts.protocol as proto
-    from hai.decoding.pda import PDAConstrainedDecoder, TokenPrefixMap
+    from hai.decoding.pda import PDAConstrainedDecoder, load_or_build_bpe_assets
 
     assert not hasattr(proto, "_pda_decode_chosen_answer")
     tok_path = Path("artifacts/tokenizers/bpe-8192-v1/tokenizer.json")
-    tok = Tokenizer.from_file(str(tok_path))
-    pmap = TokenPrefixMap.from_tokenizer_file(tok_path)
+    tok, pmap, _ = load_or_build_bpe_assets(tok_path)
 
     # Formalizer schema requires > 24 BPE tokens (e.g., ~36-42 tokens) and fits within max_tokens=64
     target_formal = json.dumps(
@@ -383,8 +381,8 @@ def test_wtable_in_context_story_scoring_and_question_guard(tmp_path: Path) -> N
 
 def test_sft_adapt_formalizer_and_require_real_checkpoints(tmp_path: Path) -> None:
     torch = pytest.importorskip("torch", exc_type=ImportError)
-    from tokenizers import Tokenizer
 
+    from hai.decoding.pda import load_or_build_bpe_assets
     from hai.experts.protocol import NeuroSymbolicFormalizerExpert
     from hai.models.hybrid_core import HybridSequenceModel, sft_adapt_hybrid_model
 
@@ -396,9 +394,14 @@ def test_sft_adapt_formalizer_and_require_real_checkpoints(tmp_path: Path) -> No
     with pytest.raises(ValueError, match="require_real_checkpoints"):
         core_experts(train_records=train_records, root=tmp_path, require_real_checkpoints=True)
 
-    tok_path = Path("artifacts/tokenizers/bpe-8192-v1/tokenizer.json").resolve()
-    tok = Tokenizer.from_file(str(tok_path))
-    vocab_size = len(json.loads(tok_path.read_text(encoding="utf-8"))["model"]["vocab"])
+    canonical_tok_path = Path("artifacts/tokenizers/bpe-8192-v1/tokenizer.json").resolve()
+    tok, _, is_canonical = load_or_build_bpe_assets(canonical_tok_path)
+    if is_canonical:
+        tok_path = canonical_tok_path
+    else:
+        tok_path = tmp_path / "fallback_tokenizer.json"
+        tok.save(str(tok_path))
+    vocab_size = tok.get_vocab_size()
     cfg_dir = tmp_path / "configs/models"
     cfg_dir.mkdir(parents=True, exist_ok=True)
     model_cfg = cfg_dir / "tiny_hybrid.yaml"

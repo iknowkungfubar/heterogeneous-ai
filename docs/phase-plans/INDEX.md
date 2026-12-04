@@ -36,3 +36,9 @@
 - [`P33` — Comprehensive benchmark and reliability suite](P33-comprehensive-benchmark-and-reliability-suite.md)
 - [`P34` — Final ablation, scaling, and scientific analysis](P34-final-ablation-scaling-and-scientific-analysis.md)
 - [`P35` — Reproducible release and final acceptance](P35-reproducible-release-and-final-acceptance.md)
+
+## Remediation Plans & Architecture Reference
+
+- [`STAGE-1-2-REMEDIATION-PLAN.md`](STAGE-1-2-REMEDIATION-PLAN.md) — Stage 1 hygiene/provenance + Stage 2A hybrid sequence core ([`ADR-0005`](../decisions/ADR-0005-core-remediation-and-hybrid-architecture.md))
+- [`STAGE-2B-REMEDIATION-PLAN.md`](STAGE-2B-REMEDIATION-PLAN.md) — Stage 2B SFT formalization, live BPE PDA, per-specialist calibration, and M2-v3 gate ([`ADR-0006`](../decisions/ADR-0006-stage-2b-neuro-symbolic-and-calibration-remediation.md))
+- [`docs/research/heterogeneous-edge-intelligence-v2.md`](../research/heterogeneous-edge-intelligence-v2.md) — Corrected mathematical architecture specification

@@ -14,6 +14,7 @@ from hai.common.schema import EvidenceRef, ExpertResult
 from hai.decoding.pda import (
     PDAConstrainedDecoder,
     TokenPrefixMap,
+    load_or_build_bpe_assets,
 )
 from hai.memory.wtable import WTableBank, compile_wtable_from_token_sequences
 from hai.symbolic.reasoning import (
@@ -284,22 +285,19 @@ _LOADED_NEURAL_CACHE: dict[tuple[str, str], tuple[Any, Any, TokenPrefixMap, str]
 
 
 def _resolve_bpe_assets(root: Path | None = None) -> tuple[Any, TokenPrefixMap]:
-    """Load and cache the project-trained bpe-8192-v1 Tokenizer and TokenPrefixMap."""
-    from tokenizers import Tokenizer
-
+    """Load bpe-8192-v1 when present on disk, or fall back deterministically for fresh clones."""
     candidate = (root / _TOKENIZER_REL) if root is not None else (_REPO_ROOT / _TOKENIZER_REL)
-    tok_path = (candidate if candidate.is_file() else (_REPO_ROOT / _TOKENIZER_REL)).resolve()
-    if not tok_path.is_file():
-        raise FileNotFoundError(f"project BPE tokenizer not found: {tok_path}")
-    key = str(tok_path)
-    tokenizer = _TOKENIZER_CACHE.get(key)
-    if tokenizer is None:
-        tokenizer = Tokenizer.from_file(key)
-        _TOKENIZER_CACHE[key] = tokenizer
-    prefix_map = _PREFIX_MAP_CACHE.get(key)
-    if prefix_map is None:
-        prefix_map = TokenPrefixMap.from_tokenizer_file(tok_path)
-        _PREFIX_MAP_CACHE[key] = prefix_map
+    tok_path = candidate if candidate.is_file() else (_REPO_ROOT / _TOKENIZER_REL)
+    if tok_path.is_file():
+        key = str(tok_path.resolve())
+        tokenizer = _TOKENIZER_CACHE.get(key)
+        prefix_map = _PREFIX_MAP_CACHE.get(key)
+        if tokenizer is None or prefix_map is None:
+            tokenizer, prefix_map, _ = load_or_build_bpe_assets(tok_path.resolve())
+            _TOKENIZER_CACHE[key] = tokenizer
+            _PREFIX_MAP_CACHE[key] = prefix_map
+        return tokenizer, prefix_map
+    tokenizer, prefix_map, _ = load_or_build_bpe_assets(tok_path)
     return tokenizer, prefix_map
 
 
@@ -1445,6 +1443,10 @@ def core_experts(
                 pool[eid] = PDANeuralSequenceExpert(eid, f"{eid}-{version_tag}")
 
     if require_real_checkpoints:
+        if root is None or not (root / _TOKENIZER_REL).is_file():
+            raise ValueError(
+                "require_real_checkpoints=True requires canonical bpe-8192-v1 tokenizer on disk"
+            )
         missing = [
             eid
             for eid in ("transformer-mla", "mamba2-ssd", "hybrid-8-1", "neuro-symbolic")

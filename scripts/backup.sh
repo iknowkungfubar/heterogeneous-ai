@@ -9,8 +9,13 @@ tar --exclude='.git' --exclude='.env' --exclude='.env.*' \
     --exclude='*/.env' --exclude='*/.env.*' --exclude='.venv' \
     --exclude='*/.venv' --exclude='.serena' --exclude='*/.serena' \
     --exclude='.codegraph' --exclude='*/.codegraph' \
+    --exclude='__pycache__' --exclude='*/__pycache__' \
+    --exclude='.pytest_cache' --exclude='.ruff_cache' \
     --exclude='data/raw' --exclude='data/interim' --exclude='data/processed' \
-    --exclude='data/multimodal' --exclude='artifacts/checkpoints' \
-    --exclude='artifacts/environment' --exclude='mlruns' \
+    --exclude='data/benchmarks' --exclude='data/multimodal' \
+    --exclude='artifacts/checkpoints' --exclude='artifacts/wtable' \
+    --exclude='artifacts/routers' --exclude='artifacts/calibration' \
+    --exclude='artifacts/ablations' --exclude='artifacts/environment' \
+    --exclude='artifacts/mlflow' --exclude='mlruns' \
     -czf "$OUT" .
 echo "$OUT"

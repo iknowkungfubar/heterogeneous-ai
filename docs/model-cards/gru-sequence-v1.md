@@ -51,3 +51,11 @@ This is a short, smoke-scale comparison with unequal parameter counts and
 training budgets. The high both-wrong count means complementarity is not evidence
 of adequate language quality. A fairer comparison requires a preregistered
 matched-budget experiment.
+
+## Stage 2 Full-Split Re-Evaluation Addendum (`GRU-0001-FULLVAL`, 2026-12-04)
+
+Under `ADR-0005`, `GRU-0001` was re-evaluated unchanged across **all `4,245` validation blocks (`2,173,440` tokens)**:
+
+- Full-split VALIDATION loss: **`6.0221`**
+- Full-split VALIDATION perplexity: **`412.45`**
+- Paired complementarity (`256` blocks / `131,072` tokens): `21.25%` vs `TFRM-0001`; `31.13%` for `TMLA-0001` vs `GRU-0001`; **`36.85%`** for `MSSD-0001` (`ppl = 21.04`) vs `GRU-0001`.

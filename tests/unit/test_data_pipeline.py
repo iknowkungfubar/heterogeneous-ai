@@ -43,6 +43,20 @@ def test_archive_rejects_path_traversal(tmp_path: Path) -> None:
         validate_archive(archive)
 
 
+def test_zip_archive_rejects_symlink_entries(tmp_path: Path) -> None:
+    import zipfile
+
+    archive = tmp_path / "symlink.zip"
+    with zipfile.ZipFile(archive, "w") as stream:
+        info = zipfile.ZipInfo("link.txt")
+        info.create_system = 3
+        info.external_attr = 0o120777 << 16
+        stream.writestr(info, "/etc/passwd")
+
+    with pytest.raises(DataGovernanceError, match="archive links are not allowed"):
+        validate_archive(archive)
+
+
 def test_prepare_and_verify_dataset_manifest(tmp_path: Path) -> None:
     config = tmp_path / "config.yaml"
     config.write_text(

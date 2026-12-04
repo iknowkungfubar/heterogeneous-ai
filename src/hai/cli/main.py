@@ -1110,7 +1110,6 @@ def main() -> int:
     ) as exc:
         parser.error(str(exc))
     return 0
-    return 2
 
 
 if __name__ == "__main__":

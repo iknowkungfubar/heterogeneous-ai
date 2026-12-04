@@ -3,15 +3,22 @@
 [![CI](https://github.com/iknowkungfubar/heterogeneous-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/iknowkungfubar/heterogeneous-ai/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A local-first research platform for testing whether a collection of small, diverse specialists can outperform a more homogeneous language-model baseline at comparable practical compute.
+A local-first research platform testing whether a collection of small, architecturally diverse specialists outperforms a homogeneous language-model baseline at practical consumer compute.
 
-The project combines scratch-trained neural models with deterministic reasoning, explicit memory, retrieval, provenance, verification, calibrated uncertainty, and constrained orchestration. It is deliberately evidence-driven: a component remains only when measured experiments show that it earns its complexity.
+The project combines scratch-trained hybrid neural models (`8:1` Mamba-2 SSD + Decoupled-RoPE Multi-Head Latent Attention + `FactorEngram` + `wtable-lm`) with deterministic SymPy/Z3 reasoning, LIFO-stack PDA grammar-constrained decoding (`bpe-8192-v1`), explicit memory, retrieval, provenance, verification, per-specialist calibrated uncertainty, and leakage-free routing. Every component remains only when measured experiments show that it earns its complexity.
 
 ## Current status
 
-This repository is an early-stage, governed research scaffold. Work proceeds through dependency-ordered phases, beginning with repository bootstrap and environment validation. Later architecture entries describe the target research program; they are not claims that every listed subsystem is already implemented.
+- **Completed core & knowledge phases (`passed`):** `P00`–`P17` and `P19` (`Mamba-2 SSD` + `8:1 Hybrid Core`).
+- **Stage 2A scratch language & sequence baselines (full `4,245`-block / `2,173,440`-token `tinystories-smoke-v1` `VALIDATION`, matched `4.92M` `TRAIN` tokens, AMD RX 7900 GRE `bf16`):**
+  - Legacy `TFRM-0001`: `ppl = 1243.84` | `GRU-0001`: `ppl = 412.45`
+  - `TMLA-0001` (`28.45M` Decoupled-RoPE MLA): `ppl = 33.26`
+  - `MSSD-0001` (`33.66M` pure-PyTorch/ROCm Mamba-2 SSD): `ppl = 21.04` (`36.85%` complementarity vs `GRU-0001`)
+  - **`HYBR-0001` (`34.37M` 8:1 Mamba-2 SSD + MLA + `FactorEngram` + `1.32 MB` `TRAIN`-compiled `wtable-lm`)**: **`ppl = 19.60`**
+- **Core M2-v3 Milestone (`P14` under [`ADR-0005`](docs/decisions/ADR-0005-core-remediation-and-hybrid-architecture.md) & [`ADR-0006`](docs/decisions/ADR-0006-stage-2b-neuro-symbolic-and-calibration-remediation.md)):** `passed`. On the frozen `576`-sample `core-objective-v3` `TEST` suite (`require_real_checkpoints: true`), `heterogeneous-core` achieved **`96.88%`** accuracy (`558/576`, `95%` CI `[0.9549, 0.9826]`, `99.83%` coverage, `97.04%` selective accuracy, `ECE = 0.0233`, `Brier = 0.0239`), outperforming `symbolic-only` (`66.67%`), standalone neural/table specialists (`9.38%–31.77%`), empirical majority (`8.85%`), and matching `all-experts` (`96.88%`) with **`4.91x` fewer calls/request** (`1.222` vs `6.000`), **`8.88x` fewer active parameters** (`11.30M` vs `100.30M`), and **`252x` lower median latency** (`0.027 ms` vs `6.880 ms`).
+- **Active Stage 3 remediation scope (`remediating` under `ADR-0005` / `ADR-0003` before `P25`):** `P18` (`Graph neural-network specialist`) and `P20`–`P24` (vision, multimodal, and audio smoke-only baselines) remain `passed-smoke-only`, and `P25` remains `blocked` until their real non-trivial benchmarks pass.
 
-The primary research track is trained from random initialization. External pretrained neural checkpoints are not silently used. Negative results, failed experiments, and rejected components remain part of the scientific record.
+The primary research track is trained strictly from random initialization (`TRAIN`-only compiled tables allowed). External pretrained neural checkpoints are never silently used, and negative results remain part of [`experiments/registry.yaml`](experiments/registry.yaml).
 
 ## Research question
 
@@ -24,20 +31,23 @@ Quality is evaluated together with coverage, latency, active experts, memory, an
 ```text
 input and modality manager
             │
-      typed representations
+      typed representations + TRAIN-compiled wtable priors
             │
-       executive router
+       leakage-free executive router (OOD-gated)
             │
-  specialists and deterministic tools
+  specialists (8:1 Hybrid Mamba-2/MLA/FactorEngram, wtable-lm,
+               HYBR-0001-FORMAL-SFT, Symbolic SymPy/Z3, future P18/P20-P24)
             │
- evidence + provenance + calibration
+  bpe-8192-v1 LIFO-stack PDA grammar constraint + operand grounding
             │
- verification → consensus → answer or abstain
+  per-specialist held-out calibration + deterministic verification
             │
-       traceable experience/memory
+  monotonic evidence-hierarchy consensus → answer or abstain
+            │
+        traceable experience / memory / knowledge graph
 ```
 
-The planned specialist set includes a scratch-trained Transformer, an independent sequence model, symbolic reasoning, retrieval and explicit memory, graph reasoning, vision, audio, multimodal alignment, planning, and constrained expert orchestration. Each phase has its own acceptance gate; later work does not bypass an unmet gate.
+Later phase entries (`P25`–`P35`) describe the planned unified multimodal router, world model, planning, constrained RL orchestration, continual learning, and deployment roadmap; see [`docs/status/phase-state.yaml`](docs/status/phase-state.yaml) for exact phase readiness.
 
 ## Reproducible project contract
 
@@ -45,12 +55,15 @@ The repository is governed by these documents:
 
 - [`MASTER_RUNBOOK.md`](MASTER_RUNBOOK.md) — authoritative specification and lifecycle.
 - [`AGENTS.md`](AGENTS.md) — operating contract for coding agents and contributors.
+- [`docs/research/heterogeneous-edge-intelligence-v2.md`](docs/research/heterogeneous-edge-intelligence-v2.md) — corrected mathematical architecture specification.
+- [`docs/decisions/`](docs/decisions/) — Architecture Decision Records (`ADR-0001` through `ADR-0006`).
 - [`docs/status/phase-state.yaml`](docs/status/phase-state.yaml) — machine-readable progress state.
 - [`docs/task-graph.yaml`](docs/task-graph.yaml) — phase dependencies and deliverables.
-- [`docs/phase-plans/`](docs/phase-plans/) — executable plans for P00–P35.
-- [`experiments/registry.yaml`](experiments/registry.yaml) — experiment record contract.
+- [`docs/phase-plans/`](docs/phase-plans/) — executable plans for `P00`–`P35` plus remediation plans.
+- [`experiments/registry.yaml`](experiments/registry.yaml) — immutable experiment record contract (`git_commit` + `main_commit`).
+- [`SHA256SUMS.txt`](SHA256SUMS.txt) & [`REPO_TREE.txt`](REPO_TREE.txt) — integrity checksums and tracked file layout.
 
-The execution rule is simple: inspect the current state, work only on the first dependency-ready phase, capture evidence, and do not mark a gate passed without direct evidence.
+The execution rule is simple: inspect the current state, work only on the first dependency-ready phase (or approved remediation ADR scope), capture evidence, and never declare a failed or smoke-only gate `passed`.
 
 ## Quick start
 
@@ -58,17 +71,23 @@ The execution rule is simple: inspect the current state, work only on the first 
 git clone https://github.com/iknowkungfubar/heterogeneous-ai.git
 cd heterogeneous-ai
 
-python scripts/verify-scaffold.py
-python scripts/check-phase.py
+make check
+python3 scripts/verify-scaffold.py
+sha256sum -c SHA256SUMS.txt --quiet
 ```
 
-These checks validate the repository scaffold and identify the first phase that is eligible to run. The ROCm/PyTorch environment is containerized; do not install the full research stack globally on the host. Review [`START_HERE.md`](START_HERE.md) before beginning work.
+Inside the pinned ROCm container (`AMD RX 7900 GRE / gfx1100`):
+
+```bash
+docker compose run --rm hai pytest -m 'not slow' -q
+docker compose run --rm hai ./scripts/gpu-smoke.sh
+```
+
+Review [`START_HERE.md`](START_HERE.md) before beginning work. Do not install the ROCm ML stack globally on the host.
 
 ## Local experiment UI
 
-The repository includes a loopback-only MLflow UI for viewing training and
-evaluation runs, metrics, parameters, and JSON result artifacts. Start it after
-building the validated image:
+The repository includes a loopback-only MLflow UI (`127.0.0.1:5000`) for viewing training and evaluation runs, metrics, parameters, and JSON result artifacts:
 
 ```bash
 make mlflow-up
@@ -81,51 +100,41 @@ Run training with tracking enabled through the Compose service network:
 ```bash
 MLFLOW_TRACKING_URI=http://mlflow:5000 \
   docker compose run --rm hai python -m hai.cli.main train \
-  --model configs/models/transformer-smoke.yaml \
+  --model configs/models/hybrid-8-1.yaml \
   --tokenizer artifacts/tokenizers/bpe-8192-v1/tokenizer.json \
   --dataset-manifest data/manifests/tinystories-smoke.yaml \
-  --max-steps 30 --experiment tracked-smoke
+  --max-steps 30 --experiment tracked-hybrid-smoke
 ```
 
-Compose training containers automatically use the local MLflow service. Host-side
-training and evaluation commands can opt in with
-`MLFLOW_TRACKING_URI=http://127.0.0.1:5000`. The Compose CLI automatically logs
-calibration, consensus, verification, benchmark, router, and ablation commands
-to the same experiment, so short research phases appear as runs even when no
-neural training loop is active. If MLflow is unavailable, the command continues
-and reports a tracking warning rather than losing the research result.
-MLflow data stays in the ignored local `artifacts/mlflow/` directory and the
-service binds only to the local machine; it is not a public endpoint.
+MLflow data stays in the ignored local `artifacts/mlflow/` directory and binds only to loopback on the host.
 
 ## Repository map
 
 | Path | Purpose |
 | --- | --- |
-| `src/hai/` | Python package and specialist boundaries |
+| `src/hai/` | Python package (`models/`, `memory/`, `decoding/`, `experts/`, `routing/`, `calibration/`, `verification/`, `evaluation/`, `common/`) |
 | `tests/` | Unit, integration, smoke, regression, and acceptance tests |
-| `configs/` | Environment, data, model, training, routing, and evaluation configuration |
-| `scripts/` | Scaffold, environment, experiment, and verification commands |
-| `docs/` | Architecture, phase plans, decisions, cards, and evidence templates |
+| `configs/` | Environment, data, model (`hybrid-8-1`, `mamba2-ssd`, `transformer-mla`), routing, benchmark, and ablation configs |
+| `scripts/` | Scaffold, environment, experiment, backup, and verification commands |
+| `docs/` | Architecture spec, phase plans, ADRs (`ADR-0001`–`ADR-0006`), dataset/model cards, and experiment reports |
 | `experiments/` | Registry and immutable run-record boundary |
-| `data/` | Data-layout placeholders and manifests; raw data is not committed |
-| `artifacts/` | Generated-artifact layout; checkpoints and large outputs are ignored |
+| `data/` | Data-layout placeholders and manifests; raw/processed datasets are excluded from Git |
+| `artifacts/` | Generated-artifact layout; binaries/checkpoints/tables are excluded from Git |
 
 ## Data and model integrity
 
-- TRAIN, VALIDATION, and TEST have separate roles; test data is not used for tuning.
-- Datasets, licenses, provenance, tokenizers, configurations, seeds, metrics, and checkpoint hashes are recorded for meaningful runs.
-- The primary track starts neural weights randomly and records any checkpoint origin and hash.
+- `TRAIN`, `VALIDATION` (split disjointly into `validation_cal` and `validation_eval`), and `TEST` have strict separate roles.
+- Checkpoints, `wtable-lm` banks, routers, and calibrators verify SHA-256 sidecars/manifests **before** deserialization (`safetensors` or `torch.load(..., weights_only=True)`).
+- Primary-track weights initialize randomly; compiled `wtable-lm` tables are built deterministically from governed `TRAIN` splits only.
 - Generated checkpoints, raw datasets, secrets, and local service state are excluded from Git.
 
 ## Security and responsible contribution
 
-Read [`SECURITY.md`](SECURITY.md) before adding data, tools, services, or model capabilities. Neural and reinforcement-learning components do not receive unrestricted host-shell access; tools are allowlisted and structured. Do not commit credentials, private data, downloaded checkpoints, or unreviewed datasets.
-
-Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) and the relevant phase plan before opening a pull request. Keep changes narrow, add tests, preserve provenance, and document architecture deviations with an ADR.
+Read [`SECURITY.md`](SECURITY.md) before adding data, tools, services, or model capabilities. Neural and RL components do not receive unrestricted host-shell access; checkpoint loading prohibits `weights_only=False` and missing checksums; archive ingestion blocks path traversal and symlinks; and `CONTRIBUTING.md` governs PRs and ADRs.
 
 ## Hardware and runtime
 
-The initial reference target is a Linux consumer system with an AMD Radeon RX 7900 GRE-class GPU and approximately 16 GB VRAM. The supported research environment is the pinned ROCm/PyTorch container described in [`configs/environments/rocm.yaml`](configs/environments/rocm.yaml). GPU and host setup require explicit validation before later training phases.
+The reference target is a Linux system with an AMD Radeon RX 7900 GRE (`gfx1100`, `16 GB` VRAM, `32 GB` system RAM) running the pinned ROCm/PyTorch container described in [`configs/environments/rocm.yaml`](configs/environments/rocm.yaml) (`requirements.lock.txt`).
 
 ## License
 

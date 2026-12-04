@@ -2,117 +2,70 @@
 
 ## System concept
 
-The system is a modular cognitive architecture. Specialists are trained independently where practical, exposed through a common protocol, and orchestrated by routing, verification, consensus, and uncertainty logic.
+The system is a modular cognitive architecture combining an efficient scratch-trained hybrid neural core with external compiled memory tables, grammar-constrained decoding, deterministic symbolic tools, explicit memory/graph stores, per-specialist calibration, and cost-aware routing. See [docs/research/heterogeneous-edge-intelligence-v2.md](docs/research/heterogeneous-edge-intelligence-v2.md) for the mathematical derivations.
 
 ```text
-Input Manager
+Prompt / Task Input
     │
-    ├── Text encoder / language path
-    ├── Vision encoder
-    ├── Audio encoder
-    └── Structured/graph/state adapters
+    ▼
+Leakage-Free Task Router (router-v3, prompt-derived features + OOD z-score gate)
     │
-Shared/typed representations
+    ├──► SymbolicExpert (7 deterministic domains + SymPy / Z3 substitution)
+    ├──► WTableLanguageExpert (18-channel TRAIN-compiled WTableBank + in-context channels)
+    ├──► NeuroSymbolicFormalizerExpert (HYBR-0001-FORMAL-SFT + grounded-number BPE PDA -> Symbolic)
+    ├──► PDANeuralSequenceExpert: hybrid-8-1 (8x Mamba-2 SSD + 1x MLA + FactorEngram + wtable)
+    ├──► PDANeuralSequenceExpert: mamba2-ssd / transformer-mla
+    └──► [Smoke-only / Future M3-M9] GNN (P18), Vision/Audio/Fusion (P20-P24), World/RL (P25+)
     │
-Executive Router
+    ▼
+LIFO-Stack PDA Constrained Decoder (bpe-8192-v1 TokenPrefixMap, AgentSpec draft cache)
     │
-    ├── Transformer language expert
-    ├── GRU or Mamba/SSM sequence expert
-    ├── Symbolic solver
-    ├── Retriever
-    ├── Knowledge graph / GNN
-    ├── Vision expert
-    ├── Audio expert
-    └── World model / planner
+    ▼
+Independent Verifier (Z3 / rational / operand grounding / VerifiedEditOverlay)
     │
-Candidate ExpertResult objects
+    ▼
+Per-Specialist Held-Out Calibrator (calibrator-v3, validation_cal -> validation_eval)
     │
-Verifier
+    ▼
+Monotonic Evidence-Hierarchy Consensus → Verified / Calibrated Answer or Abstain
     │
-Calibration + evidence ranking
-    │
-Consensus / abstention
-    │
-Final result + trace + provenance
+    ▼
+MemoryStores (working / episodic / semantic / procedural SQLite) + GraphStore + HNSW Retrieval
 ```
 
 ## Architectural principles
 
-1. **Typed boundaries.** Specialists communicate with stable schemas rather than sharing implementation details.
-2. **Independent evidence.** Agreement is useful but is not proof; deterministic or externally grounded evidence outranks unsupported neural agreement.
-3. **Externalized knowledge.** New facts should usually enter explicit memory/retrieval rather than forcing weight updates.
-4. **Separate prediction from observation.** World-model simulations and neural guesses carry provenance distinct from observed/retrieved facts.
-5. **Train sequentially on consumer hardware.** Specialists need not be resident or train jointly.
-6. **Lazy inference.** The router should invoke the minimum useful specialist set.
-7. **Replaceability.** GRU can remain if Mamba is unstable; a component can be retired if ablation does not justify it.
-8. **Verification first.** Where formal or executable verification exists, use it.
+1. **Typed boundaries.** Specialists communicate strictly via versioned `ExpertResult`, `EvidenceRef`, and `Representation` schemas (`src/hai/common/schema.py`).
+2. **Independent evidence.** Exact verification (`exact`, `exact_rational`, `exact_formalized`) outranks unverified agreement (`calibrated_model`).
+3. **Externalized knowledge.** Deterministic `TRAIN`-compiled statistical tables (`wtable-lm`), `VerifiedEditOverlay` edits, explicit SQLite memory stores (`src/hai/memory/store.py`), and knowledge graphs (`src/hai/graph/store.py`) offload discrete factual memorization from neural weights.
+4. **No label leakage.** Routers and specialists never read benchmark `category` or ground-truth metadata at inference/evaluation time.
+5. **ROCm-native scratch training.** Sequence cores execute in pure PyTorch/ROCm (`bf16` AMP, cosine warmup, gradient accumulation) inside `16 GB` VRAM without CUDA-only compiled kernels.
+6. **Lazy/minimal routing.** `router-v3` invokes `1.222` experts/request on average on `core-objective-v3` (`11.30M` active parameters vs `100.30M` for `all-experts`).
+7. **Verification first.** Grammar constraints (LIFO PDA + prompt-grounded numbers) and symbolic solvers (SymPy/Z3) constrain generation and verify solutions deterministically whenever applicable.
 
-## Core data structures
+## Implemented Core M2-v3 Components
 
-### ExpertResult
+### Hybrid Sequence Backbone (`src/hai/models/`)
+- **Multi-Head Latent Attention (`mla.py`):** Compresses keys/values into low-rank latent vectors `c_t^{KV}` with decoupled shared RoPE keys `k_t^R` and matrix absorption (`W_UQ^T W_UK`, `W_UV W_O^T`) for low-memory KV caching and step decoding.
+- **Mamba-2 State-Space Duality (`mamba2_ssd.py`):** Block-decomposed causal 1-semiseparable dual matmul training paired with `O(1)`-memory recurrent step inference, verified in `bf16` on AMD RDNA3 (`RX 7900 GRE`).
+- **FactorEngram (`factor_engram.py`):** Shared basis dictionary `D in R^{s x d_m}` indexed by causal N-gram rolling hashes with `sqrt(d_m)` basis gating and causal depthwise Conv1D, offloadable to host RAM.
+- **Unified Core (`hybrid_core.py`):** `HybridSequenceModel` supporting `transformer_mla`, `mamba2_ssd`, and `hybrid_8_1` (`8:1` Mamba-2 : MLA + `FactorEngram` + `WTableLogitFusion`), `sft_adapt_hybrid_model` (`direct_answer` & `formalizer` schemas), and full-split validation perplexity evaluation.
 
-Every expert returns, at minimum:
+### Deterministic Compiled Memory (`src/hai/memory/wtable.py`)
+- **`WTableBank`:** `18`-channel deterministic table bank (`14` static `TRAIN`-compiled channels: unigrams through 5-grams, skip-grams, bidirectional/window PMI + `4` in-context dynamic channels) stored in `allow_pickle=False` `.npz` archives (`1.32 MB` for TinyStories `TRAIN` `17.2M` tokens) with SHA-256 manifest verification.
+- **`VerifiedEditOverlay`:** Runtime fact-injection overlay that rejects unverified edit records and tracks multi-token continuations via explicit `_EditCursor`.
 
-- task ID;
-- expert ID/version;
-- answer or structured prediction;
-- raw score if available;
-- calibrated confidence if available;
-- evidence/provenance references;
-- verification status/type;
-- latency and resource metadata;
-- additional typed metadata.
+### Grammar-Constrained Decoding (`src/hai/decoding/pda.py`)
+- **`PDAConstrainedDecoder`:** Per-request immutable LIFO-stack PDA (`Root`, `JsonObject`, `JsonArray`, `JsonString`, `ParenGroup`) over cached `TokenPrefixMap` (`bpe-8192-v1`, with deterministic in-memory BPE fallback for CI clones without ignored artifacts). Enforces balanced parentheses inside `formal_expr`, blocks arbitrary code tokens, constrains numeric literals in `formalizer` mode to prompt-grounded numbers, and budgets speculative drafts with `StructureIsolatedDraftCache`.
 
-### Representation
+### Routing, Verification, Calibration & Consensus
+- **Router (`src/hai/routing/router.py`):** `TRAIN`-only L2-regularized multi-label logistic router using `17` prompt-derived features, OOD max-`z` abstention, and SHA-256 sidecar enforcement.
+- **Verification (`src/hai/verification/layer.py`):** Independent verification using Z3 (`strength="exact"`), Python `Fraction` (`exact_rational`), operand-grounded formal execution (`exact_formalized`), and consensus conflict detection.
+- **Calibration (`src/hai/calibration/engine.py`):** Disjoint `validation_cal` / `validation_eval` split fitting **per-specialist** (`calibrators_by_expert`) temperature, logistic, and isotonic curves with mandatory `.sha256` sidecars.
+- **Monotonic Consensus (`verification/layer.py`):** Ranks unverified candidate groups by `(max_conf, support_count, mean_conf)` so independent specialist agreement never dilutes a strong specialist below the confidence threshold.
 
-Cross-modal components exchange a typed representation containing:
-
-- vector/tensor reference;
-- modality;
-- originating model/version;
-- confidence/quality metadata;
-- provenance;
-- optional spatial/temporal alignment metadata.
-
-### MemoryRecord
-
-Memory entries contain:
-
-- immutable ID;
-- memory type;
-- content or artifact reference;
-- timestamp/version;
-- source/provenance;
-- trust/confidence state;
-- embedding/graph links;
-- retention metadata.
-
-## Long-term component topology
-
-### Language
-A scratch-trained small causal Transformer provides natural-language modeling and a common language interface.
-
-### Sequence
-A GRU establishes architectural diversity first. A later Mamba/SSM phase tests whether state-space sequence modeling improves complementarity and efficiency on the actual AMD stack.
-
-### Symbolic
-SymPy/Z3/algorithms provide exact reasoning for supported formal domains.
-
-### Retrieval and memory
-A scratch-trained dual encoder plus lexical retrieval supplies explicit evidence. Working, episodic, semantic, relational, and procedural memories remain distinct.
-
-### Graph
-A provenance-aware knowledge graph supports deterministic traversal; a GNN is retained only if it contributes beyond algorithms.
-
-### Vision/audio
-Scratch-trained unimodal encoders are validated independently before cross-modal alignment and fusion.
-
-### World model/planner
-A predictive model learns state transitions in controlled environments. Deterministic planners use the model for search and counterfactual evaluation.
-
-### Orchestration
-An interpretable supervised router is the baseline. Constrained RL can later optimize expert-call cost, but does not get arbitrary host capabilities.
-
-## Resource strategy
-
-Canonical checkpoints remain full-quality research artifacts. Inference variants may use quantization/caching/lazy loading only after regression comparison. Model lifecycle management must make loaded/resident specialists explicit.
+## Explicit Memory, Retrieval, Graph & Pending Stage 3 Components
+- **Retrieval (`src/hai/retrieval/engine.py`):** Scratch-trained dual encoder + HNSW index + lexical hybrid retrieval (`P15`, `passed`).
+- **Memory & Knowledge Graph (`src/hai/memory/store.py`, `src/hai/graph/store.py`):** SQLite stores separating `working`, `episodic`, `semantic`, and `procedural` memories with explicit trust labels (`untrusted`, `candidate`, `verified`) and conflict linking (`P16`–`P17`, `passed`).
+- **Smoke-Only / Pending Remediation (`P18`, `P20`–`P24`):** GNN (`src/hai/models/gnn.py`), Vision (`vision.py`), Alignment (`multimodal.py`), Fusion (`fusion.py`), Audio (`audio.py`), and Speech (`speech.py`) remain `passed-smoke-only` under `ADR-0005` pending non-trivial datasets and baselines.
+- **Planned (`P25`–`P35`):** Unified multimodal routing, world model (`src/hai/world/`), planner (`src/hai/planning/`), constrained RL (`src/hai/reinforcement/`), and local HTTP service (`src/hai/serving/`).

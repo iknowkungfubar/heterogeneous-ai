@@ -90,13 +90,22 @@ def verify_and_load_checkpoint(
     *,
     map_location: Any = "cpu",
     allow_unsafe_legacy: bool = False,
+    require_checksum: bool = True,
 ) -> dict[str, Any]:
     """Verify SHA-256 before loading via safetensors or torch.load(weights_only=True)."""
+    if allow_unsafe_legacy:
+        raise CheckpointSecurityError(
+            "unsafe weights_only=False checkpoint loading is prohibited on the governed track"
+        )
     if not path.is_file():
         raise CheckpointSecurityError(f"checkpoint does not exist: {path}")
 
     actual = sha256_file(path)
     expected = resolve_expected_sha256(path, expected_sha256)
+    if expected is None and require_checksum:
+        raise CheckpointSecurityError(
+            f"missing expected SHA-256 sidecar or metadata for checkpoint: {path}"
+        )
     if expected is not None and actual != expected:
         raise CheckpointSecurityError(
             f"checkpoint SHA-256 mismatch for {path}: expected {expected}, got {actual}"
@@ -128,12 +137,11 @@ def verify_and_load_checkpoint(
         loaded_obj = torch.load(
             path,
             map_location=map_location,
-            weights_only=not allow_unsafe_legacy,
+            weights_only=True,
         )
     except (pickle.UnpicklingError, RuntimeError, EOFError, ValueError) as exc:
         raise CheckpointSecurityError(
-            f"safe checkpoint load failed for {path} (weights_only={not allow_unsafe_legacy}): "
-            f"{exc}"
+            f"safe checkpoint load failed for {path} (weights_only=True): {exc}"
         ) from exc
 
     if not isinstance(loaded_obj, dict):

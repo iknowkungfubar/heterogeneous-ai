@@ -38,3 +38,7 @@ def test_symbolic_adapters_reject_unsafe_or_ambiguous_inputs() -> None:
             operation(value)
     with pytest.raises(SymbolicError):
         solve_linear_equation_text("x = x")
+    with pytest.raises(SymbolicError, match="maximum safe length"):
+        exact_arithmetic("1+" * 600 + "1")
+    with pytest.raises(SymbolicError, match="maximum safe bound"):
+        solve_integer_constraints(0, 50_000, ((">=", 0),))

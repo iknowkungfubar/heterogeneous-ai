@@ -200,13 +200,17 @@ def load_calibrator_artifact(path: Path) -> dict[str, Any]:
     if not path.is_file():
         raise CalibrationError(f"calibrator artifact missing: {path}")
     sidecar = path.with_suffix(".json.sha256")
-    if sidecar.is_file():
-        expected = sidecar.read_text(encoding="utf-8").strip().split()[0].lower()
-        actual = sha256_file(path)
-        if actual != expected:
-            raise CalibrationError(
-                f"calibrator SHA-256 mismatch: expected {expected}, got {actual}"
-            )
+    if not sidecar.is_file():
+        raise CalibrationError(f"calibrator SHA-256 sidecar missing: {sidecar}")
+    tokens = sidecar.read_text(encoding="utf-8").strip().split()
+    if not tokens:
+        raise CalibrationError(f"calibrator SHA-256 sidecar is empty: {sidecar}")
+    expected = tokens[0].lower()
+    actual = sha256_file(path)
+    if actual != expected:
+        raise CalibrationError(
+            f"calibrator SHA-256 mismatch: expected {expected}, got {actual}"
+        )
     return json.loads(path.read_text(encoding="utf-8"))
 
 

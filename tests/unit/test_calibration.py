@@ -151,3 +151,10 @@ categories:
     assert lang_cal >= 0.55
     assert math_cal < 0.25
     assert 0.0 <= unseen_cal <= 1.0
+
+
+def test_load_calibrator_requires_sha256_sidecar(tmp_path: Path) -> None:
+    cal_path = tmp_path / "calibrator-v3.json"
+    cal_path.write_text("{}", encoding="utf-8")
+    with pytest.raises(CalibrationError, match="sidecar missing"):
+        load_calibrator_artifact(cal_path)

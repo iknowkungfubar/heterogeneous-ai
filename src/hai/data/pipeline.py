@@ -88,6 +88,8 @@ def validate_archive(path: Path) -> list[str]:
         with zipfile.ZipFile(path) as archive:
             for member in archive.infolist():
                 _safe_member_name(member.filename)
+                if ((member.external_attr >> 16) & 0o170000) == 0o120000:
+                    raise DataGovernanceError(f"archive links are not allowed: {member.filename}")
                 names.append(member.filename)
         return names
     raise DataGovernanceError(f"unsupported archive format: {path}")

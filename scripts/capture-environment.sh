@@ -13,7 +13,6 @@ if torch.cuda.is_available():
     print('device_count:', torch.cuda.device_count())
     for i in range(torch.cuda.device_count()):
         print(f'device_{i}:', torch.cuda.get_device_name(i))
-        print(f'device_{i}:', torch.cuda.get_device_name(i))
 PY
 if command -v rocminfo >/dev/null 2>&1; then
   rocminfo > artifacts/environment/rocminfo.txt

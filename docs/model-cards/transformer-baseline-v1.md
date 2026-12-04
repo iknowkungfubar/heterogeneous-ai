@@ -72,3 +72,10 @@ Local ignored artifact: `artifacts/checkpoints/TFRM-0001/checkpoint.pt`.
 
 SHA-256:
 `f0a245bf2e63da308b25b1108dd6e90259a37315c4cdf51f7e010f1e036fca03`.
+
+## Stage 2 Full-Split Re-Evaluation Addendum (`TFRM-0001-FULLVAL`, 2026-12-04)
+
+Because the original `P06` evaluation scored only validation batch `0`, `TFRM-0001` was re-evaluated unchanged across **all `4,245` validation blocks (`2,173,440` tokens)** under `ADR-0005`:
+
+- Full-split VALIDATION loss: **`7.1260`**
+- Full-split VALIDATION perplexity: **`1243.84`** (`passed-negative-result` baseline; superseded by `TMLA-0001` `ppl = 33.26` in `P06-v2`).

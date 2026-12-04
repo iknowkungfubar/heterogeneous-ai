@@ -8,6 +8,7 @@ from hai.experts.protocol import core_experts
 from hai.routing.router import (
     RouterError,
     extract_features,
+    load_router_artifact,
     load_router_config,
     route_prompt,
     train_router,
@@ -86,3 +87,11 @@ ood_z_threshold: 4.0
 
     r_ood = route_prompt(router_cfg, "x" * 2500 + " ??? ###", root=tmp_path)
     assert r_ood["selected_expert"] == "abstain"
+
+
+def test_load_router_requires_sha256_sidecar(tmp_path: Path) -> None:
+    router_dir = tmp_path / "router"
+    router_dir.mkdir(parents=True, exist_ok=True)
+    (router_dir / "router.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(RouterError, match="sidecar missing"):
+        load_router_artifact(router_dir)

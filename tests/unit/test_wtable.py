@@ -44,6 +44,16 @@ def test_wtable_compiles_18_channels_from_train_only(tmp_path: Path) -> None:
     with pytest.raises(WTableGovernanceError, match="SHA-256 mismatch"):
         load_wtable_bank(out_dir)
 
+    # Path traversal in manifest table_file -> load_wtable_bank must fail closed
+    import json
+
+    manifest_path = out_dir / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["table_file"] = "../outside.npz"
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(WTableGovernanceError, match="unsafe table_file"):
+        load_wtable_bank(out_dir)
+
 
 def test_verified_edit_overlay_requires_verified_record_and_handles_multitoken() -> None:
     with pytest.raises(WTableGovernanceError, match="unverified"):

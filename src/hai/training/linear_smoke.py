@@ -5,6 +5,8 @@ import math
 import tempfile
 from pathlib import Path
 
+from hai.common.checkpoints import save_checkpoint, verify_and_load_checkpoint
+
 
 def train(steps: int = 2000, seed: int = 1337) -> tuple[float, float, float]:
     import torch
@@ -43,9 +45,11 @@ def checkpoint_round_trip(device: str = "cuda") -> bool:
     model = nn.Linear(1, 1).to(device)
     with tempfile.TemporaryDirectory(prefix="hai-checkpoint-") as directory:
         path = Path(directory) / "linear.pt"
-        torch.save(model.state_dict(), path)
+        digest = save_checkpoint({"state_dict": model.state_dict()}, path)
         restored = nn.Linear(1, 1).to(device)
-        state = torch.load(path, map_location=device, weights_only=True)
+        state = verify_and_load_checkpoint(
+            path, expected_sha256=digest, map_location=device
+        )["state_dict"]
         restored.load_state_dict(state)
     return all(
         torch.equal(left, right)

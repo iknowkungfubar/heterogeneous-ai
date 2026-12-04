@@ -41,6 +41,9 @@ $\mathcal{O}(1)$-memory recurrent step decoding.
 - **Frozen `core-objective-v2` `TEST` (`MSSD-0001-SFT` + PDA):**
   task accuracy = `13.89%` (`20/144`), selective accuracy = `95.24%` (`20/21`),
   abstention = `85.42%`.
+- **Frozen `core-objective-v3` `TEST` (`576` samples, `MSSD-0001-SFT-V3` + live BPE PDA, `ADR-0006`):**
+  task accuracy = **`29.86%`** (`172/576`, `95%` CI `[0.2622, 0.3351]`), selective accuracy = **`100.0%`**,
+  coverage = `29.86%`, `ECE = 0.0135`, `Brier = 0.0407`, median latency `80.50 ms` (`100%` on `language_classification` and `boolean_logic`).
 
 ## Checkpoints and SHA-256
 
@@ -48,3 +51,5 @@ $\mathcal{O}(1)$-memory recurrent step decoding.
   `eaab17617e3181eee14701d87e197f6f3cb3056aabb1931c7415e0e78ec7729a`
 - `artifacts/checkpoints/MSSD-0001-SFT/checkpoint.pt`:
   `933c770d28e64f5379b1421428e9b46d4ff5420901c0011fc25452dde6d07686`
+- `artifacts/checkpoints/MSSD-0001-SFT-V3/checkpoint.pt`:
+  `3407d01f78ab8c2b4e7acaef13e9f3ec0dc48ed818a8f13f3b80ea81c20c4782`

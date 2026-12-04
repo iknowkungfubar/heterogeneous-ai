@@ -32,6 +32,7 @@ Scratch-trained neuro-symbolic formalizer translating natural-language math, lin
 
 - Trained on 16 word-problem templates across 4 formal operations (`arithmetic`, `linear_equations`, `unit_conversion`, `date_arithmetic`); unsupported phrasing families or multi-step word problems outside those 4 operations require additional `TRAIN` supervision.
 - Live `PDAConstrainedDecoder` grounded-number masking prevents hallucinating numbers absent from the prompt, but does not prevent mis-ordering operands on complex unseen templates (accountable for the `10/64` errors on `VALIDATION`/`TEST`).
+- In `src/hai/evaluation/ablation.py`, outputs tagged `strength = "exact_formalized"` are currently scored with confidence `1.0`; Stage 3 (`P25`/`P33`) will preserve calibrated `neuro-symbolic` probabilities (`calibrator-v3` `T = 3.40`) on translation outputs so unverified operator choices reflect uncertainty accurately.
 
 ## Checkpoint Provenance
 

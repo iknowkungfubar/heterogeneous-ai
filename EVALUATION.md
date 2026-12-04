@@ -2,44 +2,35 @@
 
 ## Evaluation hierarchy
 
-- Unit tests verify implementation behavior.
-- Integration tests verify component contracts.
-- Smoke tests verify miniature training/inference paths.
-- Validation evaluation supports tuning/promotion decisions.
-- Test evaluation supports final scientific claims.
-- Acceptance tests verify the complete released system.
+- **Unit tests** verify individual module invariants, security checks, and numerical/step equivalence (`pytest -m 'not gpu and not slow'`).
+- **Integration tests** verify end-to-end pipelines (`TRAIN` routing → `validation_cal`/`validation_eval` calibration → verifier → consensus → ablation).
+- **Smoke tests** verify miniature GPU/ROCm forward/backward, optimization, and checkpointing (`scripts/gpu-smoke.sh`, `tests/smoke/`). Note: synthetic smoke tasks (`passed-smoke-only` in `P18`, `P20`–`P24`) never pass downstream milestones (`ADR-0003`, `ADR-0005`).
+- **Full-split validation** evaluates sequence models across **every block** of the `VALIDATION` split (`4,245` blocks = `2,173,440` tokens on `tinystories-smoke-v1`; single-batch `batch 0` evaluations are prohibited).
+- **Frozen test evaluation** runs once per frozen milestone suite (`core-m2-v2`, `core-m2-v3`) and stays out of tuning loops.
 
 ## Domain metrics
 
-Use metrics appropriate to the task rather than one universal score:
-
-- language/classification: accuracy, exact match, F1, loss/perplexity when meaningful;
-- calibration: ECE, Brier score, reliability plots;
-- retrieval: Recall@K, MRR, nDCG;
-- graph: task accuracy plus deterministic-baseline comparison;
-- vision: classification/retrieval/grounded task metrics;
-- audio: classification plus WER for speech;
-- world model: one-step transition accuracy/error and multi-step rollout error;
-- planning: goal success, path quality/cost, planning latency;
-- orchestration: task accuracy, coverage, expert calls, routing accuracy, latency, active parameters.
+- **Language modeling:** Full-split cross-entropy loss, perplexity, paired token-error complementarity, throughput (`tok/s`), and peak VRAM.
+- **Calibration:** Held-out `ECE`, `Brier` score, and reliability per specialist (`calibrators_by_expert`) measured on `validation_eval` strictly disjoint from `validation_cal`.
+- **Retrieval (`P15`):** Recall@K, MRR, nDCG comparing random, lexical, dense, and hybrid.
+- **Graph / Vision / Audio (`P18`, `P20`–`P24`):** Non-trivial task metrics vs empirical majority-class and algorithmic baselines (pending Stage 3 remediation).
+- **Orchestration (`P14`):** Task accuracy (with bootstrap 95% CIs across multiple seeds), coverage, selective accuracy, abstention rate, calls/request, active parameters/request, median and p95 latency, `ECE`, and `Brier`.
 
 ## Always report
 
-- sample count;
-- dataset/split version and hash;
-- checkpoint/model version;
-- seed(s);
-- confidence interval or variability for consequential comparisons where feasible;
-- resource/latency measurements for efficiency claims.
+- Sample count (total & per-category), dataset/split version and SHA-256 hash;
+- Checkpoint/model versions and SHA-256 hashes (strictly `require_real_checkpoints: true` on governed ablations);
+- Random seed(s) and bootstrap CIs;
+- Empirical baselines computed directly on the evaluated split (majority-class, seeded random, standalone experts) — never hardcoded constants;
+- Latency, calls/request, active parameters, and peak VRAM alongside accuracy.
 
-## Ablation rule
+## Ablation & gate-honesty rules
 
-A promoted component must survive a component-removal test. If removing it has no meaningful negative effect, reconsider its place in the final system.
+- Every promoted component must survive component-removal ablation (`symbolic-only`, `wtable-lm`, `neuro-symbolic`, standalone `transformer-mla`, `mamba2-ssd`, `hybrid-8-1`, vs `heterogeneous-core` and `all-experts`).
+- Report accuracy and coverage together (`selective_accuracy` + `coverage` + `task_accuracy`).
+- If a complete model empirically loses to a baseline, record `passed-negative-result`. If plumbing works only on synthetic/stubbed inputs, record `passed-smoke-only`.
 
-## Abstention
+## Known Stage 3 (`P25` / `P33`) Evaluation Enhancements
 
-Report accuracy and coverage together. A system that achieves high accuracy only by refusing nearly everything is not equivalent to a high-coverage system.
-
-## Fixed qualitative probes
-
-Generation/demo samples may be retained for human inspection, but qualitative impressions never replace objective evaluation.
+1. **`exact_formalized` confidence assignment:** In `src/hai/evaluation/ablation.py`, outputs verified as structurally/numerically grounded (`strength="exact_formalized"`) currently receive `cal_conf = 1.0`, though neural formalizer operator-order mistakes occur (`9/63` answered `TEST` `word_problems` in `M2-v3`). In `P25`/`P33`, retain calibrated formalization probability rather than forcing `1.0` unless semantically round-trip verified.
+2. **Legacy formal-category deduplication:** `core-objective-v3` guarantees `0` prompt overlap on all 3 natural-language/formalizer categories (`language_classification`, `story_comprehension`, `word_problems`), whereas the 6 formal categories reuse `v1`/`v2` generators (`graph_paths` `64/64` overlap, benefiting standalone neural SFT baselines). Future `core-objective-v4` / `P33` will enforce `seen_prompts` uniqueness across all categories.

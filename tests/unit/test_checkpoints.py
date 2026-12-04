@@ -12,6 +12,7 @@ from hai.common.checkpoints import (
     save_checkpoint,
     sidecar_sha256_path,
     verify_and_load_checkpoint,
+    write_sha256_sidecar,
 )
 from hai.data.pipeline import sha256_file
 
@@ -95,8 +96,20 @@ def test_torch_save_and_weights_only_load_round_trip(tmp_path: Path) -> None:
     assert torch.equal(loaded["weight"], payload["weight"])
     assert loaded["step"] == 5
 
-    # Arbitrary pickled Python objects must be rejected when allow_unsafe_legacy=False.
+    # Arbitrary pickled Python objects must be rejected even with a valid SHA-256 sidecar.
     unsafe_path = tmp_path / "unsafe.pt"
     unsafe_path.write_bytes(pickle.dumps({"evil": _CustomUnsafeObject()}))
+    write_sha256_sidecar(unsafe_path)
     with pytest.raises(CheckpointSecurityError, match="safe checkpoint load failed"):
         verify_and_load_checkpoint(unsafe_path)
+
+
+def test_checkpoint_missing_checksum_and_allow_unsafe_legacy_rejected(tmp_path: Path) -> None:
+    path = tmp_path / "no-sidecar.pt"
+    path.write_bytes(b"payload")
+
+    with pytest.raises(CheckpointSecurityError, match="missing expected SHA-256"):
+        verify_and_load_checkpoint(path)
+
+    with pytest.raises(CheckpointSecurityError, match="prohibited"):
+        verify_and_load_checkpoint(path, allow_unsafe_legacy=True)

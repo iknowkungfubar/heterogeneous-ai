@@ -698,7 +698,7 @@ experiments:
   model_config: configs/ablation/core-m2-v2.yaml
   training_config: configs/routing/router-v2.yaml
   seed: 1337
-  status: passed
+  status: passed-smoke-only
   metrics:
     test_samples: 144
     majority_class_accuracy: 0.09027777777777778
@@ -718,8 +718,8 @@ experiments:
     router_sha256: af50aa1982c79f93bf3eadea266f55fd89875743f0f49250c1967701f332b43a
     calibrator_sha256: 1609b513f28d62b02a6d7aedc6f2987432739913129d0a60f16b8e5f3c99dedc
     ablation_sha256: 27824ef90082df10e66a5e19c59e5b20100e7af2bd005850cc7b1bcff6414228
-  conclusion: 'M2-v2 frozen as a positive result: heterogeneous-core achieved 85.42% frozen TEST accuracy (99.19% selective accuracy) at 1.36 calls/req and 12.15M active params, beating symbolic-only (66.67%), neural-only baselines (11.81%–14.58%), and all-experts (83.33% at 6.0 calls/req and 96.48M active params).'
-  next_action: 'Remediate remaining P18 and P20-P24 smoke benchmarks before unlocking P25.'
+  conclusion: 'M2-v2 frozen as historical intermediate baseline (reclassified passed-smoke-only under ADR-0006 because word_problems used regex slot-filling and calibration pooled all experts): heterogeneous-core achieved 85.42% frozen TEST accuracy (99.19% selective accuracy) at 1.36 calls/req; superseded cleanly by P14-CORE-M2-V3.'
+  next_action: 'Superseded by HYBR-0001-FORMAL-SFT and P14-CORE-M2-V3 under ADR-0006.'
 - id: P09-BENCHMARK-V3
   date: '2026-12-04'
   hypothesis: 'Expanding TRAIN word_problems with varied natural-language phrasings and sharing sentiment lexicons across prompt-disjoint splits eliminates v2 adjective OOV artifacts while preserving zero formal_target leakage.'
