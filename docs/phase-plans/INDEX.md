@@ -41,4 +41,5 @@
 
 - [`STAGE-1-2-REMEDIATION-PLAN.md`](STAGE-1-2-REMEDIATION-PLAN.md) — Stage 1 hygiene/provenance + Stage 2A hybrid sequence core ([`ADR-0005`](../decisions/ADR-0005-core-remediation-and-hybrid-architecture.md))
 - [`STAGE-2B-REMEDIATION-PLAN.md`](STAGE-2B-REMEDIATION-PLAN.md) — Stage 2B SFT formalization, live BPE PDA, per-specialist calibration, and M2-v3 gate ([`ADR-0006`](../decisions/ADR-0006-stage-2b-neuro-symbolic-and-calibration-remediation.md))
+- [`STAGE-3-REMEDIATION-PLAN.md`](STAGE-3-REMEDIATION-PLAN.md) — Stage 3 relational GNN (`P18-v2`), MIT Fashion-MNIST (`P20`–`P22`), and CC-BY-SA-4.0 FSDD audio/CTC ASR (`P23`–`P24`) remediation ([`ADR-0007`](../decisions/ADR-0007-stage-3-graph-and-multimodal-remediation.md))
 - [`docs/research/heterogeneous-edge-intelligence-v2.md`](../research/heterogeneous-edge-intelligence-v2.md) — Corrected mathematical architecture specification

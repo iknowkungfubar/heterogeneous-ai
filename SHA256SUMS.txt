@@ -85,6 +85,7 @@ bfe44b65f69ff7c736ff7c461d3c4cd3bd6eea7402efb3ccc41c60986ade4de3  docs/decisions
 375743c59bd3b20f5edede46754d9f82af8246c4f2ed17293d33f54582dbad7e  docs/decisions/ADR-0004-p06-tinystories-baseline.md
 b07113df48d63c5c2f6c06ab1fa14b57de6ac313d02e38e9dbd42597e162e283  docs/decisions/ADR-0005-core-remediation-and-hybrid-architecture.md
 58c4a290b08faa1ce17bd99ae4c718687268b5e8c7a3ac69a231af90f8400cb8  docs/decisions/ADR-0006-stage-2b-neuro-symbolic-and-calibration-remediation.md
+40467d536d66ea3da2f911c7a5a82b18fb8e7216a3b9e60da1e898dad2175905  docs/decisions/ADR-0007-stage-3-graph-and-multimodal-remediation.md
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs/experiment-reports/.gitkeep
 a882d0c12e89f56514c688ad84946fbe539922fe16cae3cf49cef2d3fe9dc297  docs/experiment-reports/P00-repository-bootstrap-2026-09-13.md
 07765b2218a60cd086a7079096c092fdeaa4d0874263302e836b6301fd822a80  docs/experiment-reports/P01-host-preflight-2026-09-13.md
@@ -127,7 +128,7 @@ b9d0c2463e7cd36d760662d6545c7c83045d2c9dfd8779307ed049ef158e7a33  docs/model-car
 9416b3f3773508afef520ecac354eb0ef77fb563928acaf9cd4ecf62137df0b1  docs/model-cards/mamba2-ssd-v2.md
 2a4aabac564077159614f9ca84f0b0954ddeedf9349e34b45731ada6d1b74707  docs/model-cards/transformer-baseline-v1.md
 b1b2bca12b0987cb7ed11edcff2d29a7b6770add57577b8e33b2208790d77c98  docs/model-cards/transformer-mla-v2.md
-ea849f51a4e4a487fe3399a11b9e6cbe4563196b268719f289357491a1f4fa23  docs/phase-plans/INDEX.md
+31a687f7e9f6c2fdb7353fda14c91f0d09f585173a034b3b260b788661ac18d5  docs/phase-plans/INDEX.md
 784e44a4f8d13db68b72c9d3777ed1654776c79bab93a3bb800c5c73ff0c2278  docs/phase-plans/P00-repository-bootstrap.md
 0e3c425b2fdc75e355a6ad93ffe980aba8419cf04b81e1119021488dcd60e06f  docs/phase-plans/P01-host-gpu-docker-and-rocm-environment.md
 b2ea69f92ad915e7b0d066f15d84e7d39ef911e316e80d52db9832a7e38ebc14  docs/phase-plans/P02-pytorch-fundamentals-and-gpu-training-smoke-tests.md
@@ -166,8 +167,9 @@ ad76edf0a0cb0f1357bca7ff964ca8292090faacd7f0059b59819747e92dd115  docs/phase-pla
 dbcec020d15071bb0c6f103914387022969feb3b4c62d5159cda077174a804d9  docs/phase-plans/P35-reproducible-release-and-final-acceptance.md
 f3880f3c1aeb1c48fb1758d962abf0b1ad558cc00e9dbe078877b1be70ba5cad  docs/phase-plans/STAGE-1-2-REMEDIATION-PLAN.md
 b0a018207689e7c02a9008c6da5b15faadb36e1011768cb8bf42768db80035e4  docs/phase-plans/STAGE-2B-REMEDIATION-PLAN.md
+1f47bc30ff90c336894393b031755bbe1c5d24c7eb13cdb9bb6170fa6741b211  docs/phase-plans/STAGE-3-REMEDIATION-PLAN.md
 82e584c08657ee24a615d08149a5b1bca28c64ddd27802aeb93b47347e2a3472  docs/research/heterogeneous-edge-intelligence-v2.md
-85828064b0c7fc934757e30d2dbcfcba6565d93588a3cad328ebc05713dda4c9  docs/status/phase-state.yaml
+74b3548445d85f937cbce22862bd9b7dba1dbca27a5c55bd664194bca250cf5b  docs/status/phase-state.yaml
 eba067dbe7033dc9a84b6679cb20802819c67b42300c1ad9ba96f053f8d1c04e  docs/task-graph.yaml
 b04a1efeeba5b96c85ddac75939807111e1a9b5642461cd94d7a93a2a0fbd554  experiments/registry.yaml
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  experiments/runs/.gitkeep

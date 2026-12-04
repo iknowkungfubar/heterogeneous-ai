@@ -1,8 +1,8 @@
 project: heterogeneous-ai
 current_phase: P18
 status: remediating
-remediation_adr: docs/decisions/ADR-0005-core-remediation-and-hybrid-architecture.md
-remediation_plan: docs/phase-plans/STAGE-1-2-REMEDIATION-PLAN.md
+remediation_adr: docs/decisions/ADR-0007-stage-3-graph-and-multimodal-remediation.md
+remediation_plan: docs/phase-plans/STAGE-3-REMEDIATION-PLAN.md
 phases:
   P00:
     name: Repository bootstrap
@@ -232,7 +232,7 @@ phases:
     depends_on:
     - P24
     evidence: []
-    notes: 'Blocked under ADR-0003 and ADR-0005 pending Stage 2 core M2 remediation.'
+    notes: 'Blocked under ADR-0003, ADR-0005, and ADR-0007 pending Stage 3 remediation of passed-smoke-only phases (P18, P20-P24).'
   P26:
     name: World model
     status: blocked
