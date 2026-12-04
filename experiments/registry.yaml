@@ -26,7 +26,8 @@ experiments:
 - id: TFRM-0001
   date: '2026-09-14'
   hypothesis: 'The scratch Transformer pipeline can train stably on the governed smoke dataset and produce a reproducible held-out baseline.'
-  git_commit: 911c6b5
+  git_commit: '911c6b5'
+  main_commit: '94be429'
   parent_experiment: P05-gpu-30
   dataset: data/manifests/tinystories-smoke.yaml
   dataset_hash: 5ea77ac3c9fadc57e1db0c82fbb6709bef209dd9213eb8fe9423c13cca96ac1c
@@ -50,7 +51,8 @@ experiments:
 - id: GRU-0001
   date: '2026-09-14'
   hypothesis: 'A structurally different GRU produces complementary next-token errors relative to TFRM-0001.'
-  git_commit: 4b27cb9
+  git_commit: '4b27cb9'
+  main_commit: '7346379'
   parent_experiment: TFRM-0001
   dataset: data/manifests/tinystories-smoke.yaml
   dataset_hash: 5ea77ac3c9fadc57e1db0c82fbb6709bef209dd9213eb8fe9423c13cca96ac1c
@@ -79,7 +81,8 @@ experiments:
 - id: P08-SYMBOLIC-20260914
   date: '2026-09-14'
   hypothesis: 'Typed deterministic symbolic adapters can solve exact starter tasks and reject unsupported formalizations safely.'
-  git_commit: 20a3033
+  git_commit: '20a3033'
+  main_commit: '284231b'
   parent_experiment: GRU-0001
   dataset: null
   dataset_hash: null
@@ -99,7 +102,8 @@ experiments:
 - id: P09-BENCHMARK-20260914
   date: '2026-09-14'
   hypothesis: 'The objective benchmark generator produces reproducible ground truth and isolated partitions for current experts.'
-  git_commit: 3965562
+  git_commit: '3965562'
+  main_commit: '9a5104a'
   parent_experiment: P08-SYMBOLIC-20260914
   dataset: data/manifests/core-objective-v1.yaml
   dataset_hash: 1cdfbf16d8ac3efd278023931053ab34519bd634eb58b74a5c1b7a78c26cb2bb
@@ -121,7 +125,8 @@ experiments:
 - id: P10-PROTOCOL-20260914
   date: '2026-09-14'
   hypothesis: 'All core experts emit one versioned result/evidence/provenance contract.'
-  git_commit: 9c9876e
+  git_commit: '9c9876e'
+  main_commit: '35b011c'
   parent_experiment: P09-BENCHMARK-20260914
   dataset: null
   dataset_hash: null
@@ -289,7 +294,8 @@ experiments:
 - id: P17-KNOWLEDGE-GRAPH-20260914
   date: '2026-09-14'
   hypothesis: 'A deterministic SQLite graph can expose provenance-aware trusted traversal while retaining contradictory and untrusted edges explicitly.'
-  git_commit: 0080065
+  git_commit: '0080065'
+  main_commit: 'b0ce285'
   parent_experiment: P16-MEMORY-20260914
   dataset: tests/fixtures/graph.jsonl
   dataset_hash: null
@@ -313,7 +319,8 @@ experiments:
 - id: P18-GNN-20260914
   date: '2026-09-14'
   hypothesis: 'A small scratch-trained message-passing network adds node-classification value beyond deterministic graph, feature-only MLP, and random baselines.'
-  git_commit: 46ba0e2
+  git_commit: '46ba0e2'
+  main_commit: 'dd92663'
   parent_experiment: P17-KNOWLEDGE-GRAPH-20260914
   dataset: configs/models/gnn.yaml
   dataset_hash: 2bbe8387acd0a927f12d39600753545b32d30a3d5c5e9198c21105a73d16678a
@@ -341,7 +348,8 @@ experiments:
 - id: P19-SSM-20260914
   date: '2026-09-14'
   hypothesis: 'A plain-PyTorch state-space recurrence can train stably on AMD/ROCm and provide a useful quality/throughput tradeoff against GRU-0001.'
-  git_commit: 3da8b5b
+  git_commit: '3da8b5b'
+  main_commit: 'b1156d8'
   parent_experiment: P18-GNN-20260914
   dataset: configs/models/ssm.yaml
   dataset_hash: 19320dce27dc00cd00f95dd0006e062dd64c7529f5be824d3b012988ddafadcf
@@ -372,7 +380,8 @@ experiments:
 - id: P20-VISION-20260914
   date: '2026-09-14'
   hypothesis: 'A small scratch-trained patch/Transformer vision encoder can learn a deterministic standalone image task on held-out images before multimodal fusion.'
-  git_commit: b0f865a
+  git_commit: 'b0f865a'
+  main_commit: 'cd7315f'
   parent_experiment: P19-SSM-20260914
   dataset: docs/dataset-cards/procedural-shapes-v1.md
   dataset_hash: ce68e799bd3bef9064badbf3852739a795fa85903db6f0ce650d39f0e263c6e4
@@ -402,7 +411,8 @@ experiments:
 - id: P21-IMAGE-TEXT-20260914
   date: '2026-09-14'
   hypothesis: 'Scratch image and text encoders can learn a shared representation space and exceed random retrieval in both directions.'
-  git_commit: 26c0f51
+  git_commit: '26c0f51'
+  main_commit: '8e35289'
   parent_experiment: P20-VISION-20260914
   dataset: docs/dataset-cards/procedural-shapes-v1.md
   dataset_hash: 853cbe143d23b50913a313f02921689e7fcead89789a0cfee0e35307c43a4125
@@ -430,7 +440,8 @@ experiments:
 - id: P22-VISUAL-OBJECTIVE-20260914
   date: '2026-09-14'
   hypothesis: 'Fused image/question models beat unimodal and random baselines, while cross-attention is retained only if it improves over projection fusion.'
-  git_commit: 0fc7896
+  git_commit: '0fc7896'
+  main_commit: '2a620af'
   parent_experiment: P21-IMAGE-TEXT-20260914
   dataset: configs/models/fusion.yaml
   dataset_hash: bb68da9d45b70d3a5c98f8f50bc2100e2a42dd80b3d1ee3f86034568908ca089
@@ -457,7 +468,8 @@ experiments:
 - id: P23-AUDIO-20260914
   date: '2026-09-14'
   hypothesis: 'A scratch waveform CNN learns standalone sound classification and beats majority/random baselines on held-out waveforms.'
-  git_commit: f6e082d
+  git_commit: 'f6e082d'
+  main_commit: '3cf8ab1'
   parent_experiment: P22-VISUAL-OBJECTIVE-20260914
   dataset: docs/dataset-cards/procedural-tones-v1.md
   dataset_hash: 738e9da21cce61647c8f7e7ab7e1f85d1e553363732ed415131a5e815dff7863
@@ -483,7 +495,8 @@ experiments:
 - id: P24-AUDIO-TEXT-20260914
   date: '2026-09-14'
   hypothesis: 'Scratch audio/text encoders align measurably and a scratch ASR head reports held-out WER on source-safe paired data.'
-  git_commit: 2aeb476
+  git_commit: '2aeb476'
+  main_commit: '0bf8b01'
   parent_experiment: P23-AUDIO-20260914
   dataset: docs/dataset-cards/procedural-tones-speech-pairs-v1.md
   dataset_hash: 8b001c853f6379767f359bb6dc71eea07419723320930abede39dd82036a8edd
@@ -506,3 +519,297 @@ experiments:
     unit_tests_passed: 45
   conclusion: 'Source-safe scratch audio-text alignment exceeded random, and held-out ASR achieved WER 0.0 on the procedural transcript task.'
   next_action: 'Advance to P25 unified multimodal router and expert orchestration after GitHub merge and synchronization.'
+- id: WTBL-0001
+  date: '2026-12-04'
+  hypothesis: 'Deterministic 18-channel sparse n-gram/skip-gram/PMI/in-context lookup tables compiled strictly from governed TRAIN splits improve hybrid sequence perplexity with 1.32 MB host-offloaded footprint.'
+  git_commit: '0bf8b01'
+  main_commit: '0bf8b01'
+  parent_experiment: TFRM-0001
+  dataset: data/manifests/tinystories-smoke.yaml
+  dataset_hash: 5ea77ac3c9fadc57e1db0c82fbb6709bef209dd9213eb8fe9423c13cca96ac1c
+  tokenizer_hash: 5186f3747fbd6f944ad4e62b09a624c6f2019734260057e348dcdf096da9d4d2
+  model_config: src/hai/memory/wtable.py
+  training_config: docs/decisions/ADR-0005-core-remediation-and-hybrid-architecture.md
+  seed: 1337
+  status: passed
+  metrics:
+    train_sequences: 80000
+    total_train_tokens: 17203648
+    channels: 18
+    num_buckets: 4096
+    top_k: 8
+    bytes_total: 1323262
+    table_sha256: 67305db570b1f947ef5ca7550a7247deb62ec245d72c4fba983c6ce127af6600
+    manifest_sha256: 7dd2b0afc783f85e6a42821c8a98c8d83cf144381edf773d7f91aea56157a020
+  conclusion: 'Compiled all 14 static channels across 17.2M governed TRAIN tokens into a 1.32 MB checksum-verified table bank alongside 4 dynamic in-context channels.'
+  next_action: 'Consume frozen TRAIN wtable bank inside HYBR-0001 and WTableLanguageExpert.'
+- id: TFRM-0001-FULLVAL
+  date: '2026-12-04'
+  hypothesis: 'Evaluating legacy TFRM-0001 across all validation blocks gives an honest full-split baseline in place of single batch-0 scoring.'
+  git_commit: '0bf8b01'
+  main_commit: '0bf8b01'
+  parent_experiment: TFRM-0001
+  dataset: data/manifests/tinystories-smoke.yaml
+  dataset_hash: 5ea77ac3c9fadc57e1db0c82fbb6709bef209dd9213eb8fe9423c13cca96ac1c
+  tokenizer_hash: 5186f3747fbd6f944ad4e62b09a624c6f2019734260057e348dcdf096da9d4d2
+  model_config: configs/models/transformer-baseline.yaml
+  training_config: configs/experiments/TFRM-0001.yaml
+  seed: 1337
+  status: passed-negative-result
+  metrics:
+    parameter_count: 25478144
+    evaluated_blocks: 4245
+    evaluated_tokens: 2173440
+    validation_loss: 7.125955169978776
+    validation_perplexity: 1243.835674323709
+    checkpoint_sha256: f0a245bf2e63da308b25b1108dd6e90259a37315c4cdf51f7e010f1e036fca03
+  conclusion: 'Full-split re-evaluation of legacy TFRM-0001 confirmed high perplexity (1243.84) due to unscaled tied embeddings and ignored precision/accumulation/warmup settings.'
+  next_action: 'Establish remediated Transformer-MLA baseline in TMLA-0001.'
+- id: GRU-0001-FULLVAL
+  date: '2026-12-04'
+  hypothesis: 'Evaluating GRU-0001 across all validation blocks records its true full-split quality and paired error complementarity baseline.'
+  git_commit: '0bf8b01'
+  main_commit: '0bf8b01'
+  parent_experiment: GRU-0001
+  dataset: data/manifests/tinystories-smoke.yaml
+  dataset_hash: 5ea77ac3c9fadc57e1db0c82fbb6709bef209dd9213eb8fe9423c13cca96ac1c
+  tokenizer_hash: 5186f3747fbd6f944ad4e62b09a624c6f2019734260057e348dcdf096da9d4d2
+  model_config: configs/models/gru.yaml
+  training_config: configs/experiments/TFRM-0001.yaml
+  seed: 1337
+  status: passed
+  metrics:
+    parameter_count: 11879424
+    evaluated_blocks: 4245
+    evaluated_tokens: 2173440
+    validation_loss: 6.022126974346219
+    validation_perplexity: 412.4549444965201
+    comparison_blocks: 256
+    comparison_tokens: 131072
+    complementarity_rate_vs_tfrm0001: 0.212493896484375
+    checkpoint_sha256: 1ff7c9166c171776eaa3370607d3316feea5ffb9e667f594205b8551fb8839eb
+  conclusion: 'GRU-0001 achieved 412.45 full-split validation perplexity and 21.25% error complementarity vs TFRM-0001 across 131,072 tokens.'
+  next_action: 'Use as reference recurrent baseline for P19-v2 Mamba-2 SSD comparison.'
+- id: TMLA-0001
+  date: '2026-12-04'
+  hypothesis: 'A 28.5M scratch Multi-Head Latent Attention Transformer with Decoupled RoPE, SwiGLU, bf16 AMP, and cosine warmup achieves strongly lower full-split validation perplexity than TFRM-0001.'
+  git_commit: '0bf8b01'
+  main_commit: '0bf8b01'
+  parent_experiment: TFRM-0001-FULLVAL
+  dataset: data/manifests/tinystories-smoke.yaml
+  dataset_hash: 5ea77ac3c9fadc57e1db0c82fbb6709bef209dd9213eb8fe9423c13cca96ac1c
+  tokenizer_hash: 5186f3747fbd6f944ad4e62b09a624c6f2019734260057e348dcdf096da9d4d2
+  model_config: configs/models/transformer-mla.yaml
+  training_config: configs/models/transformer-mla.yaml
+  seed: 1337
+  status: passed
+  metrics:
+    parameter_count: 28452352
+    steps: 300
+    tokens_processed: 4915200
+    start_loss: 9.116262435913086
+    final_loss: 3.4389610290527344
+    elapsed_seconds: 92.0641268940235
+    tokens_per_second: 53388.87323243684
+    peak_memory_bytes: 5352974336
+    evaluated_blocks: 4245
+    evaluated_tokens: 2173440
+    validation_loss: 3.504471507257792
+    validation_perplexity: 33.2638594978887
+    eval_tokens_per_second: 157292.19582398565
+    complementarity_rate_vs_gru0001: 0.31127166748046875
+    checkpoint_sha256: 2ed2e69f8c5e210c33feeecdd5527ebc5055b909446844aca4824c76be84bcfa
+    sft_checkpoint_sha256: 4f0ea64bfe9253102722f38511a4674f0331ad11ff00329ce38e48f3efa724b1
+  conclusion: 'TMLA-0001 reduced full-split validation perplexity from 1243.84 to 33.26 in 92.1 s (53.4k tok/s) on AMD RX 7900 GRE; P06 remediated.'
+  next_action: 'Compare against matched Mamba-2 SSD (MSSD-0001) and Hybrid 8:1 (HYBR-0001).'
+- id: MSSD-0001
+  date: '2026-12-04'
+  hypothesis: 'Pure-PyTorch/ROCm Mamba-2 SSD trains stably in bf16 on AMD RDNA3 without CUDA extensions and outperforms GRU-0001 and TMLA-0001 at matched tokens.'
+  git_commit: '0bf8b01'
+  main_commit: '0bf8b01'
+  parent_experiment: GRU-0001-FULLVAL
+  dataset: data/manifests/tinystories-smoke.yaml
+  dataset_hash: 5ea77ac3c9fadc57e1db0c82fbb6709bef209dd9213eb8fe9423c13cca96ac1c
+  tokenizer_hash: 5186f3747fbd6f944ad4e62b09a624c6f2019734260057e348dcdf096da9d4d2
+  model_config: configs/models/mamba2-ssd.yaml
+  training_config: configs/models/mamba2-ssd.yaml
+  seed: 1337
+  status: passed
+  metrics:
+    parameter_count: 33655488
+    steps: 300
+    tokens_processed: 4915200
+    start_loss: 9.114555358886719
+    final_loss: 2.9776870012283325
+    elapsed_seconds: 205.37718076701276
+    tokens_per_second: 23932.551716034992
+    peak_memory_bytes: 7737579520
+    evaluated_blocks: 4245
+    evaluated_tokens: 2173440
+    validation_loss: 3.046551378427602
+    validation_perplexity: 21.04265100833978
+    eval_tokens_per_second: 100436.36866048601
+    complementarity_rate_vs_gru0001: 0.368499755859375
+    complementarity_rate_vs_tmla0001: 0.12355804443359375
+    checkpoint_sha256: eaab17617e3181eee14701d87e197f6f3cb3056aabb1931c7415e0e78ec7729a
+    sft_checkpoint_sha256: 933c770d28e64f5379b1421428e9b46d4ff5420901c0011fc25452dde6d07686
+  conclusion: 'ROCm Mamba-2 SSD beat GRU-0001 (ppl 21.04 vs 412.45; 36.85% complementarity) and TMLA-0001 (ppl 33.26) cleanly without external CUDA extensions; P19 remediated.'
+  next_action: 'Evaluate hybrid 8:1 combination with FactorEngram and wtable-lm in HYBR-0001.'
+- id: HYBR-0001
+  date: '2026-12-04'
+  hypothesis: 'An 8:1 Mamba-2 SSD : Decoupled-RoPE MLA hybrid with basis-gated FactorEngram and TRAIN-compiled wtable-lm lowers perplexity below pure TMLA-0001 and pure MSSD-0001.'
+  git_commit: '0bf8b01'
+  main_commit: '0bf8b01'
+  parent_experiment: MSSD-0001
+  dataset: data/manifests/tinystories-smoke.yaml
+  dataset_hash: 5ea77ac3c9fadc57e1db0c82fbb6709bef209dd9213eb8fe9423c13cca96ac1c
+  tokenizer_hash: 5186f3747fbd6f944ad4e62b09a624c6f2019734260057e348dcdf096da9d4d2
+  model_config: configs/models/hybrid-8-1.yaml
+  training_config: configs/models/hybrid-8-1.yaml
+  seed: 1337
+  status: passed
+  metrics:
+    parameter_count: 34374099
+    steps: 300
+    tokens_processed: 4915200
+    start_loss: 7.9516212940216064
+    final_loss: 2.89706289768219
+    elapsed_seconds: 233.50298914397717
+    tokens_per_second: 21049.83759745064
+    peak_memory_bytes: 9592361984
+    evaluated_blocks: 4245
+    evaluated_tokens: 2173440
+    validation_loss: 2.975665208167266
+    validation_perplexity: 19.602658762159308
+    eval_tokens_per_second: 79145.45653971008
+    checkpoint_sha256: 48df15140b4e411ee7bad8cbf606ed33f13ebd8f457b1d18a42e1b5717777f5d
+    sft_checkpoint_sha256: 1be8a4d749f8f61907851ac616a1aca9edd30610785aef46b3f1c2d530d892b4
+  conclusion: 'HYBR-0001 achieved the lowest full-split validation perplexity (19.60) across all five architectures at matched 4.92M tokens and 9.59 GB peak VRAM.'
+  next_action: 'Evaluate full heterogeneous core ablation in P14-CORE-M2-V2.'
+- id: P14-CORE-M2-V2
+  date: '2026-12-04'
+  hypothesis: 'With real PDA-constrained neural adapters, full symbolic dispatch, neuro-symbolic word-problem formalization, leakage-free routing, and held-out isotonic calibration, heterogeneous-core beats both symbolic-only and standalone neural models on frozen TEST with lower cost than all-experts.'
+  git_commit: '0bf8b01'
+  main_commit: '0bf8b01'
+  parent_experiment: HYBR-0001
+  dataset: data/manifests/core-objective-v2.yaml
+  dataset_hash: b76c723938017022c4961135e88c073ffa62861c5c1ff772970ba26628faf797
+  tokenizer_hash: 5186f3747fbd6f944ad4e62b09a624c6f2019734260057e348dcdf096da9d4d2
+  model_config: configs/ablation/core-m2-v2.yaml
+  training_config: configs/routing/router-v2.yaml
+  seed: 1337
+  status: passed
+  metrics:
+    test_samples: 144
+    majority_class_accuracy: 0.09027777777777778
+    random_guess_accuracy: 0.006944444444444444
+    transformer_mla_accuracy: 0.11805555555555555
+    mamba2_ssd_accuracy: 0.1388888888888889
+    hybrid_8_1_wtable_accuracy: 0.14583333333333334
+    symbolic_only_accuracy: 0.6666666666666666
+    heterogeneous_core_accuracy: 0.8541666666666666
+    heterogeneous_core_selective_accuracy: 0.9919354838709677
+    heterogeneous_core_95ci: [0.7916666666666666, 0.9097222222222222]
+    heterogeneous_core_calls_per_request: 1.3611111111111112
+    heterogeneous_core_active_params: 12153371.111111112
+    all_experts_accuracy: 0.8333333333333334
+    all_experts_calls_per_request: 6.0
+    all_experts_active_params: 96481939.44444445
+    router_sha256: af50aa1982c79f93bf3eadea266f55fd89875743f0f49250c1967701f332b43a
+    calibrator_sha256: 1609b513f28d62b02a6d7aedc6f2987432739913129d0a60f16b8e5f3c99dedc
+    ablation_sha256: 27824ef90082df10e66a5e19c59e5b20100e7af2bd005850cc7b1bcff6414228
+  conclusion: 'M2-v2 frozen as a positive result: heterogeneous-core achieved 85.42% frozen TEST accuracy (99.19% selective accuracy) at 1.36 calls/req and 12.15M active params, beating symbolic-only (66.67%), neural-only baselines (11.81%–14.58%), and all-experts (83.33% at 6.0 calls/req and 96.48M active params).'
+  next_action: 'Remediate remaining P18 and P20-P24 smoke benchmarks before unlocking P25.'
+- id: P09-BENCHMARK-V3
+  date: '2026-12-04'
+  hypothesis: 'Expanding TRAIN word_problems with varied natural-language phrasings and sharing sentiment lexicons across prompt-disjoint splits eliminates v2 adjective OOV artifacts while preserving zero formal_target leakage.'
+  git_commit: '0bf8b01'
+  main_commit: '0bf8b01'
+  parent_experiment: P14-CORE-M2-V2
+  dataset: data/manifests/core-objective-v3.yaml
+  dataset_hash: a60ffa295935116ea2aacd892b4640ca36ae9c235bdff61a4d9185294adba660
+  tokenizer_hash: null
+  model_config: configs/benchmarks/core-v3.yaml
+  training_config: null
+  seed: 2027
+  status: passed
+  metrics:
+    train_samples: 2304
+    validation_samples: 576
+    test_samples: 576
+    categories: 9
+    train_samples_per_category: 256
+    validation_samples_per_category: 64
+    test_samples_per_category: 64
+    split_ids_unique: true
+    disjoint_natural_language_prompts: true
+    validation_test_formal_target_leakage: false
+  conclusion: 'core-objective-v3 generated and verified with 2,304 TRAIN / 576 VALIDATION / 576 TEST samples, strict prompt disjointness, shared sentiment vocabulary, and zero formal_target leakage into validation/test.'
+  next_action: 'Train HYBR-0001-FORMAL-SFT and evaluate core-m2-v3.'
+- id: HYBR-0001-FORMAL-SFT
+  date: '2026-12-04'
+  hypothesis: 'SFT adaptation of frozen HYBR-0001 on TRAIN-only formal_target JSON pairs with live grounded-number BPE PDA decoding solves unseen natural-language word_problems without regex slot-filling.'
+  git_commit: '0bf8b01'
+  main_commit: '0bf8b01'
+  parent_experiment: HYBR-0001
+  dataset: data/manifests/core-objective-v3.yaml
+  dataset_hash: a60ffa295935116ea2aacd892b4640ca36ae9c235bdff61a4d9185294adba660
+  tokenizer_hash: 5186f3747fbd6f944ad4e62b09a624c6f2019734260057e348dcdf096da9d4d2
+  model_config: configs/models/hybrid-8-1.yaml
+  training_config: configs/benchmarks/core-v3.yaml
+  seed: 1337
+  status: passed
+  metrics:
+    parameter_count: 34374099
+    target_schema: formalizer
+    train_samples: 1280
+    steps: 600
+    start_loss: 7.846108436584473
+    final_loss: 0.021142378449440002
+    elapsed_seconds: 56.08289391102153
+    peak_memory_bytes: 2579103232
+    validation_word_problems_accuracy: 0.84375
+    test_word_problems_accuracy: 0.84375
+    checkpoint_sha256: bfe5098365773eedaeed94cfe8ebf01e9603195a55951f2c1d728aafe44e3a1a
+    parent_checkpoint_sha256: 48df15140b4e411ee7bad8cbf606ed33f13ebd8f457b1d18a42e1b5717777f5d
+  conclusion: 'HYBR-0001-FORMAL-SFT achieved 84.38% (54/64) exact verified accuracy on both VALIDATION and frozen TEST word_problems via live BPE PDA decoding and SymPy/Z3 execution.'
+  next_action: 'Evaluate full 8-variant core-m2-v3 ablation.'
+- id: P14-CORE-M2-V3
+  date: '2026-12-04'
+  hypothesis: 'With neural SFT formalization (HYBR-0001-FORMAL-SFT), live BPE PDA decoding, real WTableBank story scoring, per-specialist calibration, and monotonic consensus, heterogeneous-core beats every standalone baseline on frozen TEST while strongly reducing cost vs all-experts.'
+  git_commit: '0bf8b01'
+  main_commit: '0bf8b01'
+  parent_experiment: HYBR-0001-FORMAL-SFT
+  dataset: data/manifests/core-objective-v3.yaml
+  dataset_hash: a60ffa295935116ea2aacd892b4640ca36ae9c235bdff61a4d9185294adba660
+  tokenizer_hash: 5186f3747fbd6f944ad4e62b09a624c6f2019734260057e348dcdf096da9d4d2
+  model_config: configs/ablation/core-m2-v3.yaml
+  training_config: configs/routing/router-v3.yaml
+  seed: 1337
+  status: passed
+  metrics:
+    test_samples: 576
+    majority_class_accuracy: 0.08854166666666667
+    random_guess_accuracy: 0.0
+    transformer_mla_accuracy: 0.1597222222222222
+    mamba2_ssd_accuracy: 0.2986111111111111
+    hybrid_8_1_accuracy: 0.3177083333333333
+    wtable_lm_accuracy: 0.20833333333333334
+    neuro_symbolic_accuracy: 0.09375
+    symbolic_only_accuracy: 0.6666666666666666
+    heterogeneous_core_accuracy: 0.96875
+    heterogeneous_core_coverage: 0.9982638888888888
+    heterogeneous_core_selective_accuracy: 0.9704347826086956
+    heterogeneous_core_95ci: [0.9548611111111112, 0.9826388888888888]
+    heterogeneous_core_ece: 0.023281965993827067
+    heterogeneous_core_brier: 0.023850499900057796
+    heterogeneous_core_calls_per_request: 1.2222222222222223
+    heterogeneous_core_active_params: 11298341.666666666
+    all_experts_accuracy: 0.96875
+    all_experts_calls_per_request: 6.0
+    all_experts_active_params: 100301283.33333333
+    router_sha256: d1689706ccde16eae7decabf33d9eb42864bcf07ebc8d7d11b5bb038d793516b
+    calibrator_sha256: 80fecc50a8d11468bb70662056a17f0a7b43f9fd4a0979e63bf622a8dcf7b161
+    ablation_sha256: 5446b8ca9292946b3233761429061b6fcc5158c95d11a1da0f746c6a9f6004a9
+  conclusion: 'M2-v3 (P14) frozen as a verified positive result: heterogeneous-core achieved 96.88% frozen TEST accuracy (558/576; 97.04% selective accuracy; ECE 0.0233) at 1.222 calls/req and 11.30M active params, beating symbolic-only (66.67%) and all standalone experts (9.38%–31.77%) while matching all-experts (96.88%) at 4.91x fewer calls and 8.88x fewer active parameters.'
+  next_action: 'Remediate remaining P18 and P20-P24 smoke benchmarks under ADR-0005 before unlocking P25.'

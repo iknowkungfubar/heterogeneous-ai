@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-pytest.importorskip("torch")
+pytest.importorskip("torch", exc_type=ImportError)
 
 from hai.models.audio import _dataset, load_audio_config, train_audio
 

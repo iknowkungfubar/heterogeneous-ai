@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-pytest.importorskip("torch")
+pytest.importorskip("torch", exc_type=ImportError)
 
 from hai.models.gnn import _graph, evaluate_gnn, graph_baseline, load_gnn_config, train_gnn
 

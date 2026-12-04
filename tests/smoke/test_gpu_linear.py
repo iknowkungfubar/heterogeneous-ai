@@ -3,7 +3,7 @@ import pytest
 
 @pytest.mark.gpu
 def test_gpu_linear_learning() -> None:
-    torch = pytest.importorskip("torch")
+    torch = pytest.importorskip("torch", exc_type=ImportError)
     if not torch.cuda.is_available():
         pytest.skip("compatible GPU runtime not available")
     from hai.training.linear_smoke import train
@@ -15,7 +15,7 @@ def test_gpu_linear_learning() -> None:
 
 @pytest.mark.gpu
 def test_gpu_fundamentals_and_checkpoint() -> None:
-    torch = pytest.importorskip("torch")
+    torch = pytest.importorskip("torch", exc_type=ImportError)
     if not torch.cuda.is_available():
         pytest.skip("compatible GPU runtime not available")
     from torch import nn

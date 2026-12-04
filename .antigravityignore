@@ -1,0 +1,41 @@
+# Dependency folders, lockfiles, & virtual environments
+.venv/
+venv/
+node_modules/
+vendor/
+requirements.lock.txt
+Cargo.lock
+
+# Python / IDE / agent index caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.codegraph/
+.serena/
+
+# Build & Rust/WASM outputs
+build/
+dist/
+*.egg-info/
+target/
+*.wasm
+
+# Datasets, checkpoints, binaries, & experiment stores
+data/raw/
+data/interim/
+data/processed/
+data/benchmarks/
+data/multimodal/
+artifacts/
+mlruns/
+wandb/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+*.joblib
+*.sqlite
+*.db

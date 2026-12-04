@@ -9,6 +9,7 @@ import torch
 import yaml
 from torch import Tensor, nn
 
+from hai.common.checkpoints import save_checkpoint, verify_and_load_checkpoint
 from hai.data.pipeline import sha256_file
 from hai.models.audio import TinyAudioCNN
 from hai.models.audio import _dataset as audio_dataset
@@ -154,7 +155,10 @@ def train_alignment(config_path: Path, root: Path) -> dict:
     output = root / config["output_dir"] / "alignment"
     output.mkdir(parents=True, exist_ok=True)
     checkpoint_path = output / "checkpoint.pt"
-    torch.save({"data_hash": data["data_hash"], "state_dict": model.state_dict()}, checkpoint_path)
+    save_checkpoint(
+        {"data_hash": data["data_hash"], "state_dict": model.state_dict()},
+        checkpoint_path,
+    )
     validation = data["splits"]["validation"]
     with torch.no_grad():
         audio, text = model(
@@ -203,7 +207,10 @@ def train_asr(config_path: Path, root: Path) -> dict:
     output = root / config["output_dir"] / "asr"
     output.mkdir(parents=True, exist_ok=True)
     checkpoint_path = output / "checkpoint.pt"
-    torch.save({"data_hash": data["data_hash"], "state_dict": model.state_dict()}, checkpoint_path)
+    save_checkpoint(
+        {"data_hash": data["data_hash"], "state_dict": model.state_dict()},
+        checkpoint_path,
+    )
     return {
         "device": str(device),
         "initialization": config["initialization"],
@@ -237,7 +244,7 @@ def evaluate_alignment(config_path: Path, root: Path) -> dict:
     checkpoint_path = root / config["output_dir"] / "alignment" / "checkpoint.pt"
     if not checkpoint_path.is_file():
         raise SpeechError(f"alignment checkpoint does not exist: {checkpoint_path}")
-    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+    checkpoint = verify_and_load_checkpoint(checkpoint_path, map_location="cpu")
     if checkpoint["data_hash"] != data["data_hash"]:
         raise SpeechError("alignment checkpoint data hash does not match config")
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -266,7 +273,7 @@ def evaluate_asr(config_path: Path, root: Path) -> dict:
     checkpoint_path = root / config["output_dir"] / "asr" / "checkpoint.pt"
     if not checkpoint_path.is_file():
         raise SpeechError(f"ASR checkpoint does not exist: {checkpoint_path}")
-    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+    checkpoint = verify_and_load_checkpoint(checkpoint_path, map_location="cpu")
     if checkpoint["data_hash"] != data["data_hash"]:
         raise SpeechError("ASR checkpoint data hash does not match config")
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")

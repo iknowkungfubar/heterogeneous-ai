@@ -9,6 +9,7 @@ import torch
 import yaml
 from torch import Tensor, nn
 
+from hai.common.checkpoints import save_checkpoint, verify_and_load_checkpoint
 from hai.data.pipeline import sha256_file
 from hai.models.multimodal import CAPTIONS
 from hai.models.vision import _dataset as vision_dataset
@@ -227,7 +228,7 @@ def train_fusion(config_path: Path, root: Path, variant: str) -> dict:
     output = root / config["output_dir"] / variant
     output.mkdir(parents=True, exist_ok=True)
     checkpoint_path = output / "checkpoint.pt"
-    torch.save(
+    save_checkpoint(
         {
             "config": config,
             "variant": variant,
@@ -261,7 +262,7 @@ def _load_variant(
     checkpoint_path = root / config["output_dir"] / variant / "checkpoint.pt"
     if not checkpoint_path.is_file():
         raise FusionError(f"fusion checkpoint does not exist: {checkpoint_path}")
-    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+    checkpoint = verify_and_load_checkpoint(checkpoint_path, map_location="cpu")
     if checkpoint["data_hash"] != data["data_hash"]:
         raise FusionError("fusion checkpoint data hash does not match config")
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")

@@ -9,6 +9,7 @@ import torch
 import yaml
 from torch import Tensor, nn
 
+from hai.common.checkpoints import save_checkpoint, verify_and_load_checkpoint
 from hai.data.pipeline import sha256_file
 
 
@@ -195,7 +196,7 @@ def train_gnn(config_path: Path, root: Path) -> dict:
     output = root / config["output_dir"]
     output.mkdir(parents=True, exist_ok=True)
     checkpoint_path = output / "model.pt"
-    torch.save(
+    save_checkpoint(
         {
             "config": config,
             "graph_hash": graph["graph_hash"],
@@ -229,7 +230,7 @@ def _load(config_path: Path, root: Path) -> tuple[dict, dict, MessagePassingGNN]
     checkpoint_path = root / config["output_dir"] / "model.pt"
     if not checkpoint_path.is_file():
         raise GNNEvaluationError(f"GNN checkpoint does not exist: {checkpoint_path}")
-    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+    checkpoint = verify_and_load_checkpoint(checkpoint_path, map_location="cpu")
     graph = _graph(config)
     if checkpoint["graph_hash"] != graph["graph_hash"]:
         raise GNNEvaluationError("GNN checkpoint graph hash does not match config")

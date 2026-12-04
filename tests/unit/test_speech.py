@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-pytest.importorskip("torch")
+pytest.importorskip("torch", exc_type=ImportError)
 
 from hai.models.speech import _config, _speech_data, train_asr
 

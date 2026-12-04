@@ -1,0 +1,28 @@
+benchmark_id: core-objective-v2
+version: 2
+generator: hai.evaluation.benchmark
+split_seed: 2026
+categories:
+- arithmetic
+- linear_equations
+- boolean_logic
+- constraints
+- graph_paths
+- deterministic_sequences
+- language_classification
+- story_comprehension
+- word_problems
+samples_per_category: 16
+splits:
+  train:
+    path: data/benchmarks/core-objective-v2/train.jsonl
+    sha256: 9d98c2ff12e2a2e74eaf57889f4114f766ab51f4e6d430c02e436067d34de0d3
+    records: 144
+  validation:
+    path: data/benchmarks/core-objective-v2/validation.jsonl
+    sha256: ad0727982bfe853fa26794b31801366c0b381a40bc18e12ae58363395f1cc4ce
+    records: 144
+  test:
+    path: data/benchmarks/core-objective-v2/test.jsonl
+    sha256: 0be8859f27fb7f45ed21636c899326e2a5dd845b72e340cbaa935d03cd3190c8
+    records: 144

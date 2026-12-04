@@ -10,6 +10,7 @@ import torch
 import yaml
 from torch import Tensor, nn
 
+from hai.common.checkpoints import save_checkpoint, verify_and_load_checkpoint
 from hai.data.pipeline import sha256_file
 
 
@@ -232,10 +233,14 @@ def smoke_train(config_path: Path, root: Path, steps: int) -> dict:
     output = root / config["output_dir"]
     output.mkdir(parents=True, exist_ok=True)
     checkpoint_path = output / "checkpoint.pt"
-    torch.save(_checkpoint_payload(model, optimizer, steps, config), checkpoint_path)
+    ckpt_sha = save_checkpoint(
+        _checkpoint_payload(model, optimizer, steps, config), checkpoint_path
+    )
     reloaded = PlainStateSpaceModel(config).to(device)
     reloaded_optimizer = torch.optim.AdamW(reloaded.parameters(), lr=config["learning_rate"])
-    checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
+    checkpoint = verify_and_load_checkpoint(
+        checkpoint_path, expected_sha256=ckpt_sha, map_location=device
+    )
     reloaded.load_state_dict(checkpoint["model"])
     reloaded_optimizer.load_state_dict(checkpoint["optimizer"])
     probe, _ = _task_batch(config, config["validation_seed"], device)

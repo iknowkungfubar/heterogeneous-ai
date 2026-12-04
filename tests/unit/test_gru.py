@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-torch = pytest.importorskip("torch")
+torch = pytest.importorskip("torch", exc_type=ImportError)
 
 from hai.models.gru import GRULanguageModel, load_gru_config  # noqa: E402
 

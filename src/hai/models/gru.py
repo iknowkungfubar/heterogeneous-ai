@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import random
 from pathlib import Path
 
@@ -8,6 +9,7 @@ import torch
 import yaml
 from torch import Tensor, nn
 
+from hai.common.checkpoints import save_checkpoint, verify_and_load_checkpoint
 from hai.data.pipeline import _repo_path, sha256_file
 from hai.models.transformer_smoke import _batch, _split_tokens, _tracking_run
 
@@ -72,8 +74,7 @@ def _load_inputs(config_path: Path, tokenizer_path: Path, manifest_path: Path):
 def _save_checkpoint(
     path: Path, model: GRULanguageModel, optimizer: torch.optim.Optimizer, step: int, config: dict
 ) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    torch.save(
+    save_checkpoint(
         {
             "model": model.state_dict(),
             "optimizer": optimizer.state_dict(),
@@ -103,7 +104,7 @@ def train_gru(
     )
     start_step = 0
     if resume:
-        checkpoint = torch.load(resume, map_location=device, weights_only=False)
+        checkpoint = verify_and_load_checkpoint(resume, map_location=device)
         model.load_state_dict(checkpoint["model"])
         optimizer.load_state_dict(checkpoint["optimizer"])
         start_step = int(checkpoint["step"])
@@ -147,7 +148,7 @@ def _load_gru_checkpoint(
     config_path: Path, checkpoint_path: Path, device: torch.device
 ) -> GRULanguageModel:
     config = load_gru_config(config_path)
-    checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
+    checkpoint = verify_and_load_checkpoint(checkpoint_path, map_location=device)
     config.update({"vocab_size": checkpoint["config"]["vocab_size"]})
     model = GRULanguageModel(config).to(device)
     model.load_state_dict(checkpoint["model"])
@@ -162,19 +163,68 @@ def evaluate_gru(
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = _load_gru_checkpoint(config_path, checkpoint_path, device)
     blocks = _split_tokens(validation_path, tokenizer_path, config["context_length"])
-    inputs, targets = _batch(blocks, min(config["micro_batch_size"], len(blocks)), 0, device)
+    if not blocks:
+        raise GRUGovernanceError("validation split produced no token blocks")
+    batch_size = max(1, int(config["micro_batch_size"]))
+    total_loss = 0.0
+    total_tokens = 0
+    model.eval()
     with torch.no_grad():
-        logits = model(inputs)
-        loss = nn.functional.cross_entropy(
-            logits.reshape(-1, config["vocab_size"]), targets.reshape(-1)
-        )
+        for start in range(0, len(blocks), batch_size):
+            batch = torch.stack(blocks[start : start + batch_size]).to(device)
+            inputs, targets = batch[:, :-1], batch[:, 1:]
+            logits = model(inputs)
+            loss_sum = nn.functional.cross_entropy(
+                logits.float().reshape(-1, config["vocab_size"]),
+                targets.reshape(-1),
+                reduction="sum",
+            )
+            total_loss += float(loss_sum.cpu())
+            total_tokens += int(targets.numel())
+    mean_loss = total_loss / max(1, total_tokens)
     return {
         "split": "validation",
-        "loss": float(loss.cpu()),
-        "perplexity": float(torch.exp(loss).cpu()),
+        "loss": mean_loss,
+        "perplexity": float(math.exp(min(mean_loss, 20.0))),
+        "evaluated_blocks": len(blocks),
+        "evaluated_tokens": total_tokens,
         "parameter_count": model.parameter_count(),
         "checkpoint_sha256": sha256_file(checkpoint_path),
     }
+
+
+def _load_any_sequence_model(
+    config_path: Path, checkpoint_path: Path, vocab_size: int, root: Path, device: torch.device
+) -> tuple[nn.Module, str, int]:
+    from hai.models.hybrid_core import (
+        SUPPORTED_ARCHITECTURES,
+        HybridSequenceModel,
+        _resolve_wtable_bank,
+        load_hybrid_config,
+    )
+    from hai.models.transformer_smoke import TinyCausalDecoder, load_model_config
+
+    raw_cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    arch = str(raw_cfg.get("architecture", "causal_decoder_transformer"))
+    if arch in SUPPORTED_ARCHITECTURES:
+        cfg = load_hybrid_config(config_path)
+        cfg["vocab_size"] = vocab_size
+        bank = _resolve_wtable_bank(cfg, root)
+        model = HybridSequenceModel(cfg, wtable_bank=bank).to(device)
+        ckpt = verify_and_load_checkpoint(checkpoint_path, map_location=device)
+        model.load_state_dict(ckpt["model"])
+        model.eval()
+        return model, arch, int(cfg["context_length"])
+    if arch == "gru_language_model":
+        gru_model = _load_gru_checkpoint(config_path, checkpoint_path, device)
+        return gru_model, arch, int(gru_model.config["context_length"])
+    cfg = load_model_config(config_path)
+    cfg["vocab_size"] = vocab_size
+    tf_model = TinyCausalDecoder(cfg).to(device)
+    tf_ckpt = verify_and_load_checkpoint(checkpoint_path, map_location=device)
+    tf_model.load_state_dict(tf_ckpt["model"])
+    tf_model.eval()
+    return tf_model, arch, int(cfg["context_length"])
 
 
 def compare_errors(
@@ -186,31 +236,28 @@ def compare_errors(
     gru_checkpoint: Path,
     max_blocks: int = 128,
 ) -> dict:
-    from hai.models.transformer_smoke import TinyCausalDecoder, load_model_config
-
-    transformer_config = load_model_config(transformer_config_path)
     manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
     root = transformer_config_path.resolve().parents[2]
     validation = manifest["processed"]["validation"]
     validation_path = _repo_path(root, validation["path"], "validation")
     tokenizer_config = json.loads(tokenizer_path.read_text(encoding="utf-8"))
     vocab_size = len(tokenizer_config["model"]["vocab"])
-    transformer_config["vocab_size"] = vocab_size
-    gru_config, _, _, _ = _load_inputs(gru_config_path, tokenizer_path, manifest_path)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    transformer = TinyCausalDecoder(transformer_config).to(device)
-    transformer.load_state_dict(
-        torch.load(transformer_checkpoint, map_location=device, weights_only=False)["model"]
+
+    left_model, left_arch, left_ctx = _load_any_sequence_model(
+        transformer_config_path, transformer_checkpoint, vocab_size, root, device
     )
-    transformer.eval()
-    gru = _load_gru_checkpoint(gru_config_path, gru_checkpoint, device)
-    blocks = _split_tokens(validation_path, tokenizer_path, gru_config["context_length"])
+    right_model, right_arch, right_ctx = _load_any_sequence_model(
+        gru_config_path, gru_checkpoint, vocab_size, root, device
+    )
+    ctx_len = min(left_ctx, right_ctx)
+    blocks = _split_tokens(validation_path, tokenizer_path, ctx_len)
     counts = {"both_correct": 0, "transformer_only": 0, "gru_only": 0, "both_wrong": 0}
     for step in range(min(max_blocks, len(blocks))):
         inputs, targets = _batch(blocks, 1, step, device)
         with torch.no_grad():
-            transformer_correct = transformer(inputs).argmax(dim=-1).eq(targets)
-            gru_correct = gru(inputs).argmax(dim=-1).eq(targets)
+            transformer_correct = left_model(inputs).argmax(dim=-1).eq(targets)
+            gru_correct = right_model(inputs).argmax(dim=-1).eq(targets)
         counts["both_correct"] += int((transformer_correct & gru_correct).sum())
         counts["transformer_only"] += int((transformer_correct & ~gru_correct).sum())
         counts["gru_only"] += int((~transformer_correct & gru_correct).sum())
@@ -218,6 +265,8 @@ def compare_errors(
     total = sum(counts.values())
     complementarity = (counts["transformer_only"] + counts["gru_only"]) / total if total else 0.0
     return {
+        "left_architecture": left_arch,
+        "right_architecture": right_arch,
         "blocks": min(max_blocks, len(blocks)),
         "tokens": total,
         "counts": counts,

@@ -1,6 +1,6 @@
 SHELL := /usr/bin/env bash
 
-.PHONY: help health build shell env-check gpu-smoke test lint format capture-env phase new-experiment release-check mlflow-up mlflow-down mlflow-url
+.PHONY: help health build shell env-check gpu-smoke test check lint format capture-env phase new-experiment release-check mlflow-up mlflow-down mlflow-url
 
 help:
 	@printf '%s\n' \
@@ -10,6 +10,7 @@ help:
 	  'make env-check    - inspect Python/PyTorch/GPU (inside container)' \
 	  'make gpu-smoke    - GPU + optimizer smoke tests (inside container)' \
 	  'make test         - default unit/integration tests' \
+	  'make check        - deterministic lint, unit tests, and phase check' \
 	  'make lint         - ruff checks' \
 	  'make format       - ruff formatter' \
 	  'make capture-env  - write environment evidence' \
@@ -37,6 +38,11 @@ gpu-smoke:
 
 test:
 	pytest -m 'not gpu and not slow'
+
+check:
+	ruff check src tests scripts/new-experiment.py scripts/check-phase.py
+	PYTHONPATH=src pytest -m 'not gpu and not slow'
+	python3 scripts/check-phase.py
 
 lint:
 	ruff check src tests scripts/new-experiment.py scripts/check-phase.py scripts/verify-scaffold.py

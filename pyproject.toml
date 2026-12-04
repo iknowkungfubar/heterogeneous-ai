@@ -49,6 +49,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 addopts = "-ra"
+pythonpath = ["src"]
 testpaths = ["tests"]
 markers = [
   "gpu: requires a compatible GPU runtime",

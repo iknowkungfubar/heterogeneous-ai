@@ -31,6 +31,7 @@ from hai.graph.store import GraphError, GraphStore
 from hai.graph.store import self_test as graph_self_test
 from hai.memory.store import MemoryError, MemoryStore
 from hai.memory.store import self_test as memory_self_test
+from hai.memory.wtable import WTableGovernanceError, compile_wtable_from_manifest
 from hai.models.audio import AudioError, evaluate_audio, train_audio
 from hai.models.audio import data_verify as audio_data_verify
 from hai.models.fusion import FusionError, evaluate_fusion, train_fusion
@@ -126,7 +127,11 @@ def _benchmark_config_path(value: str) -> Path:
     direct = Path(value)
     if direct.is_file():
         return direct
-    aliases = {"core-objective-v1": Path("configs/benchmarks/core.yaml")}
+    aliases = {
+        "core-objective-v1": Path("configs/benchmarks/core.yaml"),
+        "core-objective-v2": Path("configs/benchmarks/core-v2.yaml"),
+        "core-objective-v3": Path("configs/benchmarks/core-v3.yaml"),
+    }
     try:
         return aliases[value]
     except KeyError as exc:
@@ -172,6 +177,22 @@ def main() -> int:
     train_model_parser.add_argument("--max-steps", type=int, required=True)
     train_model_parser.add_argument("--experiment", required=True)
     train_model_parser.add_argument("--resume", type=Path)
+    sft_parser = sub.add_parser(
+        "sft-adapt",
+        help="adapt a project scratch checkpoint strictly on benchmark TRAIN JSON outputs",
+    )
+    sft_parser.add_argument("--model", type=Path, required=True)
+    sft_parser.add_argument("--tokenizer", type=Path, required=True)
+    sft_parser.add_argument("--checkpoint", type=Path, required=True)
+    sft_parser.add_argument("--benchmark", type=Path, required=True)
+    sft_parser.add_argument("--experiment", required=True)
+    sft_parser.add_argument("--max-steps", type=int, default=150)
+    sft_parser.add_argument("--learning-rate", type=float, default=1.5e-4)
+    sft_parser.add_argument(
+        "--target-schema",
+        choices=("direct_answer", "formalizer"),
+        default="direct_answer",
+    )
     evaluate_parser = sub.add_parser("evaluate", help="evaluate a checkpoint on validation")
     evaluate_parser.add_argument("--model", type=Path, required=True)
     evaluate_parser.add_argument("--tokenizer", type=Path, required=True)
@@ -268,13 +289,22 @@ def main() -> int:
     reliability.add_argument("--split", choices=("validation",), default="validation")
     ablation = sub.add_parser("ablation", help="run frozen milestone ablation suites")
     ablation_sub = ablation.add_subparsers(dest="ablation_command", required=True)
-    ablation_run = ablation_sub.add_parser("run", help="evaluate a frozen suite on TEST")
-    ablation_run.add_argument("--suite", choices=("core-m2",), required=True)
-    ablation_run.add_argument("--split", choices=("test",), default="test")
+    ablation_run = ablation_sub.add_parser("run", help="evaluate a milestone suite")
+    ablation_run.add_argument(
+        "--suite", choices=("core-m2", "core-m2-v2", "core-m2-v3"), required=True
+    )
+    ablation_run.add_argument("--split", choices=("validation", "test"), default="test")
+    wtable = sub.add_parser("wtable", help="compile TRAIN-only wtable-lm sparse tables")
+    wtable_sub = wtable.add_subparsers(dest="wtable_command", required=True)
+    wtable_compile = wtable_sub.add_parser("compile", help="compile tables from TRAIN split")
+    wtable_compile.add_argument("--manifest", type=Path, required=True)
+    wtable_compile.add_argument("--tokenizer", type=Path, required=True)
+    wtable_compile.add_argument("--output", type=Path, required=True)
+    wtable_compile.add_argument("--max-records", type=int, default=None)
     report = sub.add_parser("report", help="read milestone reports")
     report_sub = report.add_subparsers(dest="report_command", required=True)
     milestone = report_sub.add_parser("milestone", help="show an ablation milestone report")
-    milestone.add_argument("name", choices=("M2",))
+    milestone.add_argument("name", choices=("M2", "M2-v2", "M2-v3"))
     retrieval = sub.add_parser("retrieval", help="train and evaluate semantic retrieval")
     retrieval_sub = retrieval.add_subparsers(dest="retrieval_command", required=True)
     retrieval_train = retrieval_sub.add_parser(
@@ -696,13 +726,22 @@ def main() -> int:
         if args.ablation_command != "run":
             return 2
         try:
+            from hai.common.checkpoints import write_sha256_sidecar
+
             result = run_ablation(
                 Path("configs/ablation") / f"{args.suite}.yaml", Path.cwd(), args.split
             )
+            if args.suite == "core-m2-v3" and args.split == "validation":
+                report_path = Path("artifacts/ablations/core-m2-v3-validation.json")
+            else:
+                report_path = Path("artifacts/ablations") / f"{args.suite}.json"
+            written = write_report(result, report_path)
+            report_sha = write_sha256_sidecar(report_path)
             print(
                 json.dumps(
                     {
-                        **write_report(result, Path("artifacts/ablations") / f"{args.suite}.json"),
+                        **written,
+                        "report_sha256": report_sha,
                         "tracking": log_cli_run(
                             f"ablation-{args.suite}-{args.split}",
                             result,
@@ -717,11 +756,34 @@ def main() -> int:
         except (AblationError, OSError, KeyError, json.JSONDecodeError) as exc:
             parser.error(str(exc))
         return 0
+    if args.command == "wtable":
+        if args.wtable_command != "compile":
+            return 2
+        try:
+            result = compile_wtable_from_manifest(
+                args.manifest,
+                args.tokenizer,
+                args.output,
+                max_records=args.max_records,
+            )
+            print(json.dumps(result, indent=2, sort_keys=True))
+        except (WTableGovernanceError, OSError, KeyError, json.JSONDecodeError) as exc:
+            parser.error(str(exc))
+        return 0
     if args.command == "report":
         if args.report_command != "milestone":
             return 2
         try:
-            result = milestone_report(Path("artifacts/ablations/core-m2.json"))
+            report_file = (
+                Path("artifacts/ablations/core-m2-v3.json")
+                if args.name == "M2-v3"
+                else (
+                    Path("artifacts/ablations/core-m2-v2.json")
+                    if args.name == "M2-v2"
+                    else Path("artifacts/ablations/core-m2.json")
+                )
+            )
+            result = milestone_report(report_file)
             print(json.dumps(result, indent=2, sort_keys=True))
         except (AblationError, OSError, KeyError, json.JSONDecodeError) as exc:
             parser.error(str(exc))
@@ -729,7 +791,18 @@ def main() -> int:
     if args.command == "calibrate":
         try:
             result = calibrate(args.config, Path.cwd(), args.split, args.method)
-            report_result = write_report(result, Path("artifacts/calibration/calibration-v1.json"))
+            cal_report_name = (
+                "calibration-v3.json"
+                if "core-v3" in str(args.config)
+                else (
+                    "calibration-v2.json"
+                    if "core-v2" in str(args.config)
+                    else "calibration-v1.json"
+                )
+            )
+            report_result = write_report(
+                result, Path("artifacts/calibration") / cal_report_name
+            )
             report_result["tracking"] = log_cli_run(
                 f"calibrate-{args.split}",
                 result,
@@ -871,7 +944,7 @@ def main() -> int:
         if args.expert_command != "self-test":
             return 2
         results = []
-        for expert_id, adapter in core_experts().items():
+        for expert_id, adapter in core_experts(root=Path.cwd()).items():
             result = adapter.answer(f"self-test:{expert_id}", "3*x + 4 = 19")
             results.append(
                 {
@@ -921,25 +994,60 @@ def main() -> int:
         return 0
     if args.command == "model":
         try:
+            from hai.models.hybrid_core import SUPPORTED_ARCHITECTURES, HybridSequenceModel
+
             config = load_model_config(args.config)
             tokenizer_config = json.loads(args.tokenizer.read_text(encoding="utf-8"))
             config["vocab_size"] = len(tokenizer_config["model"]["vocab"])
-            model_class = (
-                GRULanguageModel
-                if config.get("architecture") == "gru_language_model"
-                else TinyCausalDecoder
-            )
+            arch = config.get("architecture")
+            if arch in SUPPORTED_ARCHITECTURES:
+                model_obj = HybridSequenceModel(config)
+            elif arch == "gru_language_model":
+                model_obj = GRULanguageModel(config)
+            else:
+                model_obj = TinyCausalDecoder(config)
             result = {
                 "initialization": config["initialization"],
-                "parameter_count": model_class(config).parameter_count(),
+                "architecture": arch,
+                "parameter_count": model_obj.parameter_count(),
             }
             print(json.dumps(result, indent=2, sort_keys=True))
         except (TransformerGovernanceError, OSError, KeyError, json.JSONDecodeError) as exc:
             parser.error(str(exc))
         return 0
     try:
-        if args.command == "train":
-            if load_model_config(args.model).get("architecture") == "gru_language_model":
+        from hai.models.hybrid_core import (
+            SUPPORTED_ARCHITECTURES,
+            HybridCoreError,
+            evaluate_hybrid_model,
+            generate_hybrid_text,
+            sft_adapt_hybrid_model,
+            train_hybrid_model,
+        )
+
+        if args.command == "sft-adapt":
+            result = sft_adapt_hybrid_model(
+                args.model,
+                args.tokenizer,
+                args.checkpoint,
+                args.benchmark,
+                Path("artifacts/checkpoints") / args.experiment,
+                max_steps=args.max_steps,
+                learning_rate=args.learning_rate,
+                target_schema=args.target_schema,
+            )
+        elif args.command == "train":
+            arch = load_model_config(args.model).get("architecture")
+            if arch in SUPPORTED_ARCHITECTURES:
+                result = train_hybrid_model(
+                    args.model,
+                    args.tokenizer,
+                    args.dataset_manifest,
+                    Path("artifacts/checkpoints") / args.experiment,
+                    args.max_steps,
+                    args.resume,
+                )
+            elif arch == "gru_language_model":
                 result = train_gru(
                     args.model,
                     args.tokenizer,
@@ -958,7 +1066,12 @@ def main() -> int:
                     args.resume,
                 )
         elif args.command == "evaluate":
-            if load_model_config(args.model).get("architecture") == "gru_language_model":
+            arch = load_model_config(args.model).get("architecture")
+            if arch in SUPPORTED_ARCHITECTURES:
+                result = evaluate_hybrid_model(
+                    args.model, args.tokenizer, args.dataset_manifest, args.checkpoint
+                )
+            elif arch == "gru_language_model":
                 result = evaluate_gru(
                     args.model, args.tokenizer, args.dataset_manifest, args.checkpoint
                 )
@@ -967,7 +1080,13 @@ def main() -> int:
                     args.model, args.tokenizer, args.dataset_manifest, args.checkpoint
                 )
         elif args.command == "generate":
-            result = generate_text(args.model, args.tokenizer, args.checkpoint, args.prompt)
+            arch = load_model_config(args.model).get("architecture")
+            if arch in SUPPORTED_ARCHITECTURES:
+                result = generate_hybrid_text(
+                    args.model, args.tokenizer, args.checkpoint, args.prompt
+                )
+            else:
+                result = generate_text(args.model, args.tokenizer, args.checkpoint, args.prompt)
         elif args.command == "compare-errors":
             result = compare_errors(
                 args.transformer_model,
@@ -984,6 +1103,7 @@ def main() -> int:
     except (
         TransformerGovernanceError,
         GRUGovernanceError,
+        HybridCoreError,
         OSError,
         KeyError,
         json.JSONDecodeError,

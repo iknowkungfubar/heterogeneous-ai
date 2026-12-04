@@ -1,15 +1,17 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import random
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
 import torch
 import yaml
 from torch import Tensor, nn
 
+from hai.common.checkpoints import save_checkpoint, verify_and_load_checkpoint
 from hai.data.pipeline import _repo_path, sha256_file
 
 
@@ -91,8 +93,7 @@ def _batch(
 def _save_checkpoint(
     path: Path, model: TinyCausalDecoder, optimizer: torch.optim.Optimizer, step: int, config: dict
 ) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    torch.save(
+    save_checkpoint(
         {
             "model": model.state_dict(),
             "optimizer": optimizer.state_dict(),
@@ -173,26 +174,69 @@ def train_model(
     )
     start_step = 0
     if resume:
-        checkpoint = torch.load(resume, map_location=device, weights_only=False)
+        checkpoint = verify_and_load_checkpoint(resume, map_location=device)
         model.load_state_dict(checkpoint["model"])
         optimizer.load_state_dict(checkpoint["optimizer"])
         start_step = int(checkpoint["step"])
     train_blocks = _split_tokens(train_path, tokenizer_path, config["context_length"])
     if not train_blocks:
         raise TransformerGovernanceError("train split produced no token blocks")
+
+    precision = str(config.get("precision", "fp32"))
+    accum_steps = max(1, int(config.get("gradient_accumulation_steps", 1)))
+    warmup_ratio = float(config.get("warmup_ratio", 0.0))
+    scheduler_kind = str(config.get("scheduler", "constant"))
+    base_lr = float(config["learning_rate"])
+    use_amp = device.type == "cuda" and precision in {"fp16", "bf16"}
+    use_scaler = device.type == "cuda" and precision == "fp16"
+    amp_dtype = torch.float16 if precision == "fp16" else torch.bfloat16
+    scaler = torch.amp.GradScaler("cuda", enabled=use_scaler)
+
     model.train()
     losses = []
+    block_cursor = start_step * accum_steps
     with _tracking_run(output, config, manifest, tokenizer_path) as tracker:
         for step in range(start_step, max_steps):
-            inputs, targets = _batch(train_blocks, config["micro_batch_size"], step, device)
-            loss = nn.functional.cross_entropy(
-                model(inputs).reshape(-1, config["vocab_size"]), targets.reshape(-1)
-            )
+            if scheduler_kind == "cosine":
+                warmup_steps = max(0, int(max_steps * warmup_ratio))
+                if warmup_steps > 0 and step < warmup_steps:
+                    lr_now = base_lr * float(step + 1) / float(warmup_steps)
+                else:
+                    progress = (step - warmup_steps) / max(1, max_steps - warmup_steps)
+                    lr_now = base_lr * (0.1 + 0.9 * 0.5 * (1.0 + math.cos(math.pi * progress)))
+                for group in optimizer.param_groups:
+                    group["lr"] = lr_now
             optimizer.zero_grad(set_to_none=True)
-            loss.backward()
+            loss_value = 0.0
+            for _ in range(accum_steps):
+                inputs, targets = _batch(
+                    train_blocks, config["micro_batch_size"], block_cursor, device
+                )
+                block_cursor += 1
+                ctx = (
+                    torch.amp.autocast(device_type="cuda", dtype=amp_dtype)
+                    if use_amp
+                    else nullcontext()
+                )
+                with ctx:
+                    loss = nn.functional.cross_entropy(
+                        model(inputs).float().reshape(-1, config["vocab_size"]),
+                        targets.reshape(-1),
+                    )
+                scaled_loss = loss / float(accum_steps)
+                if use_scaler:
+                    scaler.scale(scaled_loss).backward()
+                else:
+                    scaled_loss.backward()
+                loss_value += float(loss.detach().cpu()) / float(accum_steps)
+            if use_scaler:
+                scaler.unscale_(optimizer)
             nn.utils.clip_grad_norm_(model.parameters(), config["gradient_clip_norm"])
-            optimizer.step()
-            loss_value = float(loss.detach().cpu())
+            if use_scaler:
+                scaler.step(optimizer)
+                scaler.update()
+            else:
+                optimizer.step()
             losses.append(loss_value)
             if tracker is not None:
                 tracker.log_metric("train_loss", loss_value, step=step + 1)
@@ -221,7 +265,7 @@ def evaluate_model(
         json.loads(tokenizer_path.read_text(encoding="utf-8"))["model"]["vocab"]
     )
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
+    checkpoint = verify_and_load_checkpoint(checkpoint_path, map_location=device)
     model = TinyCausalDecoder(config).to(device)
     model.load_state_dict(checkpoint["model"])
     manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
@@ -230,16 +274,30 @@ def evaluate_model(
     blocks = _split_tokens(
         _repo_path(root, validation["path"], "validation"), tokenizer_path, config["context_length"]
     )
+    if not blocks:
+        raise TransformerGovernanceError("validation split produced no token blocks")
     model.eval()
+    batch_size = max(1, int(config["micro_batch_size"]))
+    total_loss = 0.0
+    total_tokens = 0
     with torch.no_grad():
-        inputs, targets = _batch(blocks, min(config["micro_batch_size"], len(blocks)), 0, device)
-        loss = nn.functional.cross_entropy(
-            model(inputs).reshape(-1, config["vocab_size"]), targets.reshape(-1)
-        )
+        for start in range(0, len(blocks), batch_size):
+            batch = torch.stack(blocks[start : start + batch_size]).to(device)
+            inputs, targets = batch[:, :-1], batch[:, 1:]
+            loss_sum = nn.functional.cross_entropy(
+                model(inputs).float().reshape(-1, config["vocab_size"]),
+                targets.reshape(-1),
+                reduction="sum",
+            )
+            total_loss += float(loss_sum.cpu())
+            total_tokens += int(targets.numel())
+    mean_loss = total_loss / max(1, total_tokens)
     return {
         "split": "validation",
-        "loss": float(loss.cpu()),
-        "perplexity": float(torch.exp(loss).cpu()),
+        "loss": mean_loss,
+        "perplexity": float(math.exp(min(mean_loss, 20.0))),
+        "evaluated_blocks": len(blocks),
+        "evaluated_tokens": total_tokens,
         "checkpoint_sha256": sha256_file(checkpoint_path),
     }
 
@@ -259,7 +317,7 @@ def generate_text(
 
     tokenizer = Tokenizer.from_file(str(tokenizer_path))
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
+    checkpoint = verify_and_load_checkpoint(checkpoint_path, map_location=device)
     model = TinyCausalDecoder(config).to(device)
     model.load_state_dict(checkpoint["model"])
     model.eval()

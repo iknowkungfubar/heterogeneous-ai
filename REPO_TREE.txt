@@ -1,5 +1,17 @@
++ .agents
+  + agents
+    + audit
+      - agent.md
+  + hooks
+    - guard_anchors.py
+  - hooks.json
+  + rules
+    - verification.md
+- .antigravityignore
 - .env.example
 + .github
+  - CODEOWNERS
+  - dependabot.yml
   - pull_request_template.md
   + workflows
     - ci.yml
@@ -15,11 +27,9 @@
 - Makefile
 - README.md
 - REFERENCES.md
-- REPO_TREE.txt
 - REPRODUCIBILITY.md
 - RESEARCH_PLAN.md
 - SECURITY.md
-- SHA256SUMS.txt
 - START_HERE.md
 + artifacts
   + calibration
@@ -42,7 +52,13 @@
     - .gitkeep
 - compose.yaml
 + configs
+  + ablation
+    - core-m2-v2.yaml
+    - core-m2-v3.yaml
+    - core-m2.yaml
   + benchmarks
+    - core-v2.yaml
+    - core-v3.yaml
     - core.yaml
   + datasets
     - babylm-strict-small.yaml
@@ -56,14 +72,22 @@
   + models
     - audio.yaml
     - embedding.yaml
+    - fusion.yaml
     - gnn.yaml
     - gru.yaml
+    - hybrid-8-1.yaml
+    - mamba2-ssd.yaml
+    - multimodal.yaml
+    - ssm.yaml
     - transformer-baseline.yaml
+    - transformer-mla.yaml
     - transformer-smoke.yaml
     - vision.yaml
     - world.yaml
   + routing
     - default.yaml
+    - router-v2.yaml
+    - router-v3.yaml
   + tokenizers
     - bpe-8192.yaml
   + training
@@ -75,6 +99,10 @@
     - .gitkeep
   + manifests
     - .gitkeep
+    - core-objective-v1.yaml
+    - core-objective-v2.yaml
+    - core-objective-v3.yaml
+    - tinystories-smoke.yaml
   + multimodal
     - .gitkeep
   + processed
@@ -86,16 +114,61 @@
   + dataset-cards
     - .gitkeep
     - TEMPLATE.md
+    - procedural-shapes-v1.md
+    - procedural-tones-speech-pairs-v1.md
+    - procedural-tones-v1.md
+    - tinystories-smoke-v1.md
   + decisions
     - ADR-0001-containerized-rocm-runtime.md
     - ADR-0002-gru-before-mamba.md
     - ADR-0003-evaluation-before-multimodality.md
+    - ADR-0004-p06-tinystories-baseline.md
+    - ADR-0005-core-remediation-and-hybrid-architecture.md
+    - ADR-0006-stage-2b-neuro-symbolic-and-calibration-remediation.md
   + experiment-reports
     - .gitkeep
+    - P00-repository-bootstrap-2026-09-13.md
+    - P01-host-preflight-2026-09-13.md
+    - P01-rocm-container-attempt-2026-09-14.md
+    - P01-rocm-container-complete-2026-09-14.md
+    - P02-pytorch-gpu-smoke-2026-09-14.md
+    - P03-data-governance-complete-2026-09-14.md
+    - P03-data-governance-implementation-2026-09-14.md
+    - P04-tokenizer-from-scratch-2026-09-14.md
+    - P05-tiny-transformer-smoke-2026-09-14.md
+    - P06-transformer-baseline-2026-09-14.md
+    - P06-v2-transformer-mla-baseline-2026-12-04.md
+    - P07-gru-sequence-specialist-2026-09-14.md
+    - P08-symbolic-reasoning-2026-09-14.md
+    - P09-objective-benchmark-2026-09-14.md
+    - P10-unified-expert-protocol-2026-09-14.md
+    - P11-learned-task-router-2026-09-14.md
+    - P12-verification-layer-2026-09-14.md
+    - P13-calibration-consensus-abstention-2026-09-14.md
+    - P14-core-heterogeneous-ablation-m2-2026-09-14.md
+    - P14-v2-core-heterogeneous-ablation-m2-2026-12-04.md
+    - P14-v3-core-heterogeneous-ablation-m2-2026-12-04.md
+    - P15-scratch-trained-semantic-retrieval-2026-09-14.md
+    - P16-memory-stores-2026-09-14.md
+    - P17-knowledge-graph-2026-09-14.md
+    - P18-gnn-specialist-2026-09-14.md
+    - P19-mamba-state-space-2026-09-14.md
+    - P19-v2-mamba2-ssd-and-hybrid-core-2026-12-04.md
+    - P20-vision-specialist-2026-09-14.md
+    - P21-image-text-alignment-2026-09-14.md
+    - P22-multimodal-fusion-2026-09-14.md
+    - P23-audio-specialist-2026-09-14.md
+    - P24-audio-text-speech-2026-09-14.md
     - TEMPLATE.md
   + model-cards
     - .gitkeep
     - TEMPLATE.md
+    - gru-sequence-v1.md
+    - hybrid-8-1-v2.md
+    - hybrid-formalizer-v3.md
+    - mamba2-ssd-v2.md
+    - transformer-baseline-v1.md
+    - transformer-mla-v2.md
   + phase-plans
     - INDEX.md
     - P00-repository-bootstrap.md
@@ -134,6 +207,10 @@
     - P33-comprehensive-benchmark-and-reliability-suite.md
     - P34-final-ablation-scaling-and-scientific-analysis.md
     - P35-reproducible-release-and-final-acceptance.md
+    - STAGE-1-2-REMEDIATION-PLAN.md
+    - STAGE-2B-REMEDIATION-PLAN.md
+  + research
+    - heterogeneous-edge-intelligence-v2.md
   + status
     - phase-state.yaml
   - task-graph.yaml
@@ -161,26 +238,52 @@
       - __init__.py
     + calibration
       - __init__.py
+      - engine.py
     + cli
       - __init__.py
       - main.py
     + common
       - __init__.py
+      - checkpoints.py
       - schema.py
+      - tracking.py
     + consensus
       - __init__.py
     + data
       - __init__.py
+      - pipeline.py
+    + decoding
+      - __init__.py
+      - pda.py
     + evaluation
       - __init__.py
+      - ablation.py
+      - benchmark.py
     + experts
       - __init__.py
-    + graphs
+      - protocol.py
+    + graph
       - __init__.py
+      - store.py
     + memory
       - __init__.py
+      - store.py
+      - wtable.py
     + models
       - __init__.py
+      - audio.py
+      - factor_engram.py
+      - fusion.py
+      - gnn.py
+      - gru.py
+      - hybrid_core.py
+      - mamba2_ssd.py
+      - mla.py
+      - multimodal.py
+      - speech.py
+      - state_space.py
+      - transformer_smoke.py
+      - vision.py
     + multimodal
       - __init__.py
     + planning
@@ -191,20 +294,25 @@
       - __init__.py
     + retrieval
       - __init__.py
+      - engine.py
     + routing
       - __init__.py
+      - router.py
     + serving
       - __init__.py
     + symbolic
       - __init__.py
       - algebra.py
+      - reasoning.py
     + tokenization
       - __init__.py
+      - bpe.py
     + training
       - __init__.py
       - linear_smoke.py
     + verification
       - __init__.py
+      - layer.py
     + vision
       - __init__.py
     + world
@@ -212,6 +320,8 @@
 + tests
   + acceptance
     - .gitkeep
+  + fixtures
+    - graph.jsonl
   + integration
     - .gitkeep
   + regression
@@ -219,5 +329,29 @@
   + smoke
     - test_gpu_linear.py
   + unit
+    - test_ablation.py
+    - test_audio.py
+    - test_benchmark.py
+    - test_calibration.py
+    - test_checkpoints.py
+    - test_core_v2_pipeline.py
+    - test_data_pipeline.py
+    - test_fusion.py
+    - test_gnn.py
+    - test_graph.py
+    - test_gru.py
+    - test_hybrid_core.py
+    - test_memory.py
+    - test_multimodal.py
+    - test_pda.py
+    - test_protocol.py
+    - test_retrieval.py
+    - test_router.py
     - test_schema.py
+    - test_speech.py
+    - test_state_space.py
     - test_symbolic_algebra.py
+    - test_tokenizer.py
+    - test_verification.py
+    - test_vision.py
+    - test_wtable.py

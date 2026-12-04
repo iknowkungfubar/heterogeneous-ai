@@ -27,6 +27,7 @@ artifacts/graphs/**
 artifacts/routers/**
 artifacts/calibration/**
 artifacts/ablations/**
+artifacts/wtable/**
 artifacts/retrieval/**
 artifacts/gnn/**
 artifacts/ssm/**
@@ -49,3 +50,8 @@ wandb/
 build/
 dist/
 *.egg-info/
+
+# Local agent/code indexes and Rust/WASM builds
+.codegraph/
+.serena/
+target/

@@ -1,0 +1,17 @@
+{
+  "anchor-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/.agents/hooks/guard_anchors.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

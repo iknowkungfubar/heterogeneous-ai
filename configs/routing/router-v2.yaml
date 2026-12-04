@@ -1,0 +1,7 @@
+id: router-v2
+output_dir: artifacts/routers/router-v2
+confidence_threshold: 0.55
+cost_weight: 0.15
+ood_z_threshold: 6.0
+leakage_free: true
+promotion_metric: final_task_utility_not_router_accuracy_alone

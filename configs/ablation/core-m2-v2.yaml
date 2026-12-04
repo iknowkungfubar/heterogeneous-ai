@@ -1,0 +1,15 @@
+id: core-m2-v2
+benchmark: core-objective-v2
+benchmark_config: configs/benchmarks/core-v2.yaml
+router_dir: artifacts/routers/router-v2
+calibrator_artifact: artifacts/calibration/calibrator-v2.json
+frozen_validation_threshold: 0.55
+bootstrap_seeds: [1337, 2027, 31415]
+bootstrap_iterations: 1000
+variants:
+  - transformer-mla
+  - mamba2-ssd
+  - hybrid-8-1-wtable
+  - symbolic-only
+  - heterogeneous-core
+  - all-experts

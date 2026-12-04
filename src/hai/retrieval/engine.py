@@ -9,6 +9,7 @@ from pathlib import Path
 
 import yaml
 
+from hai.common.checkpoints import save_checkpoint, verify_and_load_checkpoint
 from hai.data.pipeline import _repo_path, sha256_file
 
 
@@ -124,8 +125,7 @@ def train_encoder(config_path: Path, root: Path) -> dict:
     output = root / config["output_dir"]
     output.mkdir(parents=True, exist_ok=True)
     checkpoint["state_dict"] = model.state_dict()
-    torch.save(checkpoint, output / "model.pt")
-    artifact_hash = sha256_file(output / "model.pt")
+    artifact_hash = save_checkpoint(checkpoint, output / "model.pt")
     metadata = {
         "retrieval_id": config["id"],
         "initialization": config["initialization"],
@@ -153,7 +153,7 @@ def _load_checkpoint(config: dict, root: Path):
     path = root / config["output_dir"] / "model.pt"
     if not path.is_file():
         raise RetrievalError(f"retrieval checkpoint does not exist: {path}")
-    checkpoint = torch.load(path, map_location="cpu", weights_only=False)
+    checkpoint = verify_and_load_checkpoint(path, map_location="cpu")
     model, _ = _model_and_torch(checkpoint)
     model.load_state_dict(checkpoint["state_dict"])
     model.eval()

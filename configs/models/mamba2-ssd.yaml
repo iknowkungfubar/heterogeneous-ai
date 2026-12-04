@@ -1,0 +1,27 @@
+id: mamba2-ssd-v2
+architecture: mamba2_ssd
+initialization: random
+vocab_size_from_tokenizer: true
+hidden_size: 512
+intermediate_size: 1280
+num_hidden_layers: 8
+ssm_num_heads: 8
+ssm_d_state: 16
+ssm_expand: 2
+ssm_conv_kernel: 4
+ssm_chunk_size: 32
+context_length: 512
+tie_word_embeddings: true
+seed: 1337
+precision: bf16
+micro_batch_size: 16
+gradient_accumulation_steps: 2
+learning_rate: 0.0003
+weight_decay: 0.1
+warmup_ratio: 0.03
+scheduler: cosine
+gradient_clip_norm: 1.0
+wtable_enabled: false
+checkpointing:
+  save_optimizer: true
+  save_rng_state: true

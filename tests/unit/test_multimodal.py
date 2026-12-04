@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-pytest.importorskip("torch")
+pytest.importorskip("torch", exc_type=ImportError)
 
 from hai.models.multimodal import _paired_data, load_multimodal_config, train_alignment
 

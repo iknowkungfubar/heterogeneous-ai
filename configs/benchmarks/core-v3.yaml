@@ -1,0 +1,23 @@
+id: core-objective-v3
+version: 3
+split_seed: 2027
+samples_per_category: 64
+train_samples_per_category: 256
+validation_samples_per_category: 64
+test_samples_per_category: 64
+categories:
+  arithmetic: true
+  linear_equations: true
+  boolean_logic: true
+  constraints: true
+  graph_paths: true
+  deterministic_sequences: true
+  language_classification: true
+  story_comprehension: true
+  word_problems: true
+principles:
+  programmatic_ground_truth_where_possible: true
+  separate_train_validation_test_generators_or_partitions: true
+  disjoint_natural_language_prompts_across_splits: true
+  shared_lexicon_across_prompt_disjoint_splits: true
+  train_only_formal_target_supervision: true

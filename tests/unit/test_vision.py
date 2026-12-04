@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-pytest.importorskip("torch")
+pytest.importorskip("torch", exc_type=ImportError)
 
 from hai.models.vision import _dataset, data_verify, load_vision_config, train_vision
 

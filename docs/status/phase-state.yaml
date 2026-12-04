@@ -1,6 +1,8 @@
 project: heterogeneous-ai
-current_phase: P25
-status: ready
+current_phase: P18
+status: remediating
+remediation_adr: docs/decisions/ADR-0005-core-remediation-and-hybrid-architecture.md
+remediation_plan: docs/phase-plans/STAGE-1-2-REMEDIATION-PLAN.md
 phases:
   P00:
     name: Repository bootstrap
@@ -60,7 +62,9 @@ phases:
     evidence:
     - docs/experiment-reports/P06-transformer-baseline-2026-09-14.md
     - docs/model-cards/transformer-baseline-v1.md
-    notes: 'Smoke-scale 25.5M parameter scratch baseline trained on governed TinyStories data; preflight resources, 300-step CUDA training, checkpoint hash, validation, and generation recorded. BabyLM remains deferred under ADR-0004.'
+    - docs/experiment-reports/P06-v2-transformer-mla-baseline-2026-12-04.md
+    - docs/model-cards/transformer-mla-v2.md
+    notes: 'Remediated under ADR-0005: legacy TFRM-0001 re-evaluated on full validation split (ppl 1243.84); scratch 28.45M Transformer-MLA (TMLA-0001) trained cleanly with bf16/cosine warmup and reached ppl 33.26 across all 4,245 validation blocks.'
   P07:
     name: Independent sequence specialist
     status: passed
@@ -69,7 +73,8 @@ phases:
     evidence:
     - docs/experiment-reports/P07-gru-sequence-specialist-2026-09-14.md
     - docs/model-cards/gru-sequence-v1.md
-    notes: 'Randomly initialized GRU trained on the same governed corpus/tokenizer; validation and paired token-level error analysis recorded 20.6787% exact-one-correct complementarity, with both-wrong limitations preserved.'
+    - docs/experiment-reports/P06-v2-transformer-mla-baseline-2026-12-04.md
+    notes: 'Remediated under ADR-0005: GRU-0001 evaluated across all 4,245 validation blocks (loss 6.0221, ppl 412.45) with 256-block paired complementarity analysis against TFRM-0001 (21.25%), TMLA-0001 (31.13%), and MSSD-0001 (36.85%).'
   P08:
     name: Deterministic symbolic reasoning specialist
     status: passed
@@ -85,7 +90,9 @@ phases:
     - P08
     evidence:
     - docs/experiment-reports/P09-objective-benchmark-2026-09-14.md
-    notes: 'Seven-category deterministic benchmark generated with 84 records per split, verified hash/disjointness, exact symbolic validation scoring, and explicit not-applicable statuses for learned experts without structured adapters.'
+    - docs/experiment-reports/P14-v2-core-heterogeneous-ablation-m2-2026-12-04.md
+    - docs/experiment-reports/P14-v3-core-heterogeneous-ablation-m2-2026-12-04.md
+    notes: 'Upgraded to core-objective-v3 (9 categories, 2,304 TRAIN / 576 VALIDATION / 576 TEST, shared sentiment lexicon across prompt-disjoint splits, varied word-problem phrasings, and TRAIN-only formal_target supervision).'
   P10:
     name: Unified expert protocol and provenance
     status: passed
@@ -93,7 +100,9 @@ phases:
     - P09
     evidence:
     - docs/experiment-reports/P10-unified-expert-protocol-2026-09-14.md
-    notes: 'Versioned ExpertResult/EvidenceRef contracts and three core adapters verified with serialization, provenance, latency/status fields, and explicit not-applicable learned states.'
+    - docs/experiment-reports/P14-v2-core-heterogeneous-ablation-m2-2026-12-04.md
+    - docs/experiment-reports/P14-v3-core-heterogeneous-ablation-m2-2026-12-04.md
+    notes: 'All 7 symbolic categories plus live bpe-8192-v1 PDAConstrainedDecoder neural adapters (max_tokens=36), WTableLanguageExpert real WTableBank story scoring, and HYBR-0001-FORMAL-SFT neuro-symbolic formalizer (max_tokens=64, grounded-number PDA constraint) verified without stubs or char playback.'
   P11:
     name: Learned task router
     status: passed
@@ -101,7 +110,9 @@ phases:
     - P10
     evidence:
     - docs/experiment-reports/P11-learned-task-router-2026-09-14.md
-    notes: 'TRAIN-only interpretable router passed governance, utility-preservation, and traceability gates; current one-class expert pool yields no call-cost improvement, and unknown categories abstain.'
+    - docs/experiment-reports/P14-v2-core-heterogeneous-ablation-m2-2026-12-04.md
+    - docs/experiment-reports/P14-v3-core-heterogeneous-ablation-m2-2026-12-04.md
+    notes: 'TRAIN-only L2-regularized multi-label router (router-v3) removes ground-truth category leakage, extracts lexical/structural prompt features, checks OOD z-scores, and dispatches specialists at 1.222 calls/req.'
   P12:
     name: Verification layer
     status: passed
@@ -109,7 +120,8 @@ phases:
     - P11
     evidence:
     - docs/experiment-reports/P12-verification-layer-2026-09-14.md
-    notes: 'Independent deterministic verification passed all 84 validation records, rejected adversarial wrong candidates, and exposes exact/rejected/abstain strength to consensus.'
+    - docs/experiment-reports/P14-v3-core-heterogeneous-ablation-m2-2026-12-04.md
+    notes: 'Independent deterministic verification separates Z3 exact checks (strength=exact) from host rational fallback (strength=exact_rational), enforces operand grounding and monotonic max-confidence agreement consensus.'
   P13:
     name: Calibration, consensus, and abstention
     status: passed
@@ -117,7 +129,9 @@ phases:
     - P12
     evidence:
     - docs/experiment-reports/P13-calibration-consensus-abstention-2026-09-14.md
-    notes: 'Validation-only calibration reported ECE/Brier for three methods; evidence-aware consensus accepted 24 independently verified outputs and abstained on 60 unsupported outputs for 100% selective accuracy.'
+    - docs/experiment-reports/P14-v2-core-heterogeneous-ablation-m2-2026-12-04.md
+    - docs/experiment-reports/P14-v3-core-heterogeneous-ablation-m2-2026-12-04.md
+    notes: 'Disjoint VALIDATION-CAL / VALIDATION-EVAL per-specialist calibration (calibrator-v3, calibrators_by_expert) and monotonic max-confidence agreement consensus reduced aggregate Brier 0.2997 -> 0.1009 and ECE 0.3176 -> 0.0371.'
   P14:
     name: Core heterogeneous ablation study and M2 freeze
     status: passed
@@ -125,7 +139,10 @@ phases:
     - P13
     evidence:
     - docs/experiment-reports/P14-core-heterogeneous-ablation-m2-2026-09-14.md
-    notes: 'Frozen TEST ablation completed with bootstrap intervals; heterogeneous-core matched symbolic-only at 28.57% task accuracy and 28.57% coverage, all-experts tripled calls without improvement, and learned baselines were explicitly not applicable.'
+    - docs/experiment-reports/P14-v2-core-heterogeneous-ablation-m2-2026-12-04.md
+    - docs/experiment-reports/P14-v3-core-heterogeneous-ablation-m2-2026-12-04.md
+    - docs/model-cards/hybrid-formalizer-v3.md
+    notes: 'Stage 2B remediated under ADR-0006: on frozen 576-sample core-objective-v3 TEST (require_real_checkpoints=true), heterogeneous-core achieved 96.88% accuracy (ECE 0.0233, 1.222 calls/req, 11.30M active params), beating symbolic-only (66.67%) and all standalone experts (9.38%–31.77%) while matching all-experts (96.88%) at 4.91x fewer calls and 8.88x fewer active params.'
   P15:
     name: Scratch-trained semantic retrieval
     status: passed
@@ -152,12 +169,12 @@ phases:
     notes: 'Deterministic SQLite graph operations, trust-filtered traversal, provenance round trips, fixture import, duplicate idempotency, and explicit conflicts passed.'
   P18:
     name: Graph neural-network specialist
-    status: passed
+    status: passed-smoke-only
     depends_on:
     - P17
     evidence:
     - docs/experiment-reports/P18-gnn-specialist-2026-09-14.md
-    notes: 'Scratch-trained GNN reproducibility passed, but validation accuracy was 0.50 versus 1.00 for the deterministic graph baseline; the learned specialist is not retained.'
+    notes: 'Reclassified under ADR-0005: smoke-only synthetic graph benchmark with uncorrelated Gaussian node features (0.50 random accuracy); preserved as negative baseline pending real graph tasks.'
   P19:
     name: Mamba/state-space compatibility and specialist
     status: passed
@@ -165,54 +182,57 @@ phases:
     - P18
     evidence:
     - docs/experiment-reports/P19-mamba-state-space-2026-09-14.md
-    notes: 'AMD/ROCm plain-PyTorch state-space compatibility, GPU forward/backward, 100-step training, checkpoint round-trip, and GRU comparison passed; SSM did not replace GRU on quality.'
+    - docs/experiment-reports/P19-v2-mamba2-ssd-and-hybrid-core-2026-12-04.md
+    - docs/model-cards/mamba2-ssd-v2.md
+    - docs/model-cards/hybrid-8-1-v2.md
+    notes: 'Remediated under ADR-0005: pure-PyTorch ROCm Mamba-2 SSD (33.66M, MSSD-0001) trained stably in bf16 on AMD RX 7900 GRE without CUDA extensions (full val ppl 21.04 vs GRU-0001 412.45 and TMLA-0001 33.26); Hybrid 8:1 + FactorEngram + wtable-lm (HYBR-0001, 34.37M) reached ppl 19.60.'
   P20:
     name: Vision specialist from scratch
-    status: passed
+    status: passed-smoke-only
     depends_on:
     - P19
     evidence:
     - docs/experiment-reports/P20-vision-specialist-2026-09-14.md
-    notes: 'Deterministic procedural image data, scratch patch/Transformer encoder training, held-out validation, and checkpoint-bound evaluation passed; no external image download was used.'
+    notes: 'Reclassified under ADR-0005: procedural shapes smoke check only; real vision evaluation deferred until M2 remediation completes.'
   P21:
     name: Image-text representation alignment
-    status: passed
+    status: passed-smoke-only
     depends_on:
     - P20
     evidence:
     - docs/experiment-reports/P21-image-text-alignment-2026-09-14.md
-    notes: 'Scratch image/text encoders passed leakage-resistant paired-data verification and exceeded seeded random recall@1 in both retrieval directions.'
+    notes: 'Reclassified under ADR-0005: 4-caption procedural shapes smoke check only.'
   P22:
     name: Multimodal fusion and visual reasoning
-    status: passed
+    status: passed-smoke-only
     depends_on:
     - P21
     evidence:
     - docs/experiment-reports/P22-multimodal-fusion-2026-09-14.md
-    notes: 'Projection and cross-attention fusion both exceeded unimodal/random visual reasoning baselines; projection was retained because cross-attention added no validation accuracy.'
+    notes: 'Reclassified under ADR-0005: 75% accuracy on a 75%-False dataset equals majority-class guessing (unimodal baseline was hardcoded to 0.5); smoke-only.'
   P23:
     name: Audio specialist from scratch
-    status: passed
+    status: passed-smoke-only
     depends_on:
     - P22
     evidence:
     - docs/experiment-reports/P23-audio-specialist-2026-09-14.md
-    notes: 'Procedural waveform data verification, scratch CNN training, held-out validation, and hash-bound checkpoint evaluation passed against majority/random baselines.'
+    notes: 'Reclassified under ADR-0005: procedural 4-tone sine waveform smoke check only.'
   P24:
     name: Audio-text alignment and speech
-    status: passed
+    status: passed-smoke-only
     depends_on:
     - P23
     evidence:
     - docs/experiment-reports/P24-audio-text-speech-2026-09-14.md
-    notes: 'Source-safe procedural audio-text alignment exceeded random recall, and scratch ASR reported held-out WER 0.0 across 24 validation source groups with no TRAIN overlap.'
+    notes: 'Reclassified under ADR-0005: 4-class sine-tone classification smoke check only, not open-vocabulary ASR.'
   P25:
     name: Unified multimodal router and expert orchestration
-    status: ready
+    status: blocked
     depends_on:
     - P24
     evidence: []
-    notes: ''
+    notes: 'Blocked under ADR-0003 and ADR-0005 pending Stage 2 core M2 remediation.'
   P26:
     name: World model
     status: blocked

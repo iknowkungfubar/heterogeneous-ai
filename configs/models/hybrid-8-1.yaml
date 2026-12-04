@@ -1,0 +1,40 @@
+id: hybrid-8-1-v2
+architecture: hybrid_8_1
+initialization: random
+vocab_size_from_tokenizer: true
+hidden_size: 512
+intermediate_size: 1088
+num_hidden_layers: 9
+mla_interval: 9
+num_attention_heads: 8
+d_head: 64
+d_kv_latent: 128
+d_rope: 32
+ssm_num_heads: 8
+ssm_d_state: 16
+ssm_expand: 2
+ssm_conv_kernel: 4
+ssm_chunk_size: 32
+factor_engram_layers: [1, 5]
+engram_d_mem: 64
+engram_orders: [2, 3, 4]
+engram_num_buckets: 4096
+engram_slice_dim: 16
+engram_conv_kernel: 4
+engram_offload_to_cpu: false
+wtable_enabled: true
+wtable_dir: artifacts/wtable/tinystories-v2
+context_length: 512
+tie_word_embeddings: true
+seed: 1337
+precision: bf16
+micro_batch_size: 16
+gradient_accumulation_steps: 2
+learning_rate: 0.0003
+weight_decay: 0.1
+warmup_ratio: 0.03
+scheduler: cosine
+gradient_clip_norm: 1.0
+checkpointing:
+  save_optimizer: true
+  save_rng_state: true

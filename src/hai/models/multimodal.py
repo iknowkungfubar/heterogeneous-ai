@@ -9,6 +9,7 @@ import torch
 import yaml
 from torch import Tensor, nn
 
+from hai.common.checkpoints import save_checkpoint, verify_and_load_checkpoint
 from hai.data.pipeline import sha256_file
 from hai.models.vision import _dataset as vision_dataset
 
@@ -225,7 +226,7 @@ def train_alignment(config_path: Path, root: Path) -> dict:
     output = root / config["output_dir"]
     output.mkdir(parents=True, exist_ok=True)
     checkpoint_path = output / "checkpoint.pt"
-    torch.save(
+    save_checkpoint(
         {
             "config": config,
             "alignment_hash": data["alignment_hash"],
@@ -262,7 +263,7 @@ def evaluate_alignment(config_path: Path, root: Path, directions: str) -> dict:
     checkpoint_path = root / config["output_dir"] / "checkpoint.pt"
     if not checkpoint_path.is_file():
         raise MultimodalError(f"alignment checkpoint does not exist: {checkpoint_path}")
-    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+    checkpoint = verify_and_load_checkpoint(checkpoint_path, map_location="cpu")
     if checkpoint["alignment_hash"] != data["alignment_hash"]:
         raise MultimodalError("alignment checkpoint hash does not match paired data")
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
