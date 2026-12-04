@@ -522,8 +522,8 @@ experiments:
 - id: WTBL-0001
   date: '2026-12-04'
   hypothesis: 'Deterministic 18-channel sparse n-gram/skip-gram/PMI/in-context lookup tables compiled strictly from governed TRAIN splits improve hybrid sequence perplexity with 1.32 MB host-offloaded footprint.'
-  git_commit: '0bf8b01'
-  main_commit: '0bf8b01'
+  git_commit: '7c5d479'
+  main_commit: '7c5d479'
   parent_experiment: TFRM-0001
   dataset: data/manifests/tinystories-smoke.yaml
   dataset_hash: 5ea77ac3c9fadc57e1db0c82fbb6709bef209dd9213eb8fe9423c13cca96ac1c
@@ -546,8 +546,8 @@ experiments:
 - id: TFRM-0001-FULLVAL
   date: '2026-12-04'
   hypothesis: 'Evaluating legacy TFRM-0001 across all validation blocks gives an honest full-split baseline in place of single batch-0 scoring.'
-  git_commit: '0bf8b01'
-  main_commit: '0bf8b01'
+  git_commit: '7c5d479'
+  main_commit: '7c5d479'
   parent_experiment: TFRM-0001
   dataset: data/manifests/tinystories-smoke.yaml
   dataset_hash: 5ea77ac3c9fadc57e1db0c82fbb6709bef209dd9213eb8fe9423c13cca96ac1c
@@ -568,8 +568,8 @@ experiments:
 - id: GRU-0001-FULLVAL
   date: '2026-12-04'
   hypothesis: 'Evaluating GRU-0001 across all validation blocks records its true full-split quality and paired error complementarity baseline.'
-  git_commit: '0bf8b01'
-  main_commit: '0bf8b01'
+  git_commit: '7c5d479'
+  main_commit: '7c5d479'
   parent_experiment: GRU-0001
   dataset: data/manifests/tinystories-smoke.yaml
   dataset_hash: 5ea77ac3c9fadc57e1db0c82fbb6709bef209dd9213eb8fe9423c13cca96ac1c
@@ -593,8 +593,8 @@ experiments:
 - id: TMLA-0001
   date: '2026-12-04'
   hypothesis: 'A 28.5M scratch Multi-Head Latent Attention Transformer with Decoupled RoPE, SwiGLU, bf16 AMP, and cosine warmup achieves strongly lower full-split validation perplexity than TFRM-0001.'
-  git_commit: '0bf8b01'
-  main_commit: '0bf8b01'
+  git_commit: '7c5d479'
+  main_commit: '7c5d479'
   parent_experiment: TFRM-0001-FULLVAL
   dataset: data/manifests/tinystories-smoke.yaml
   dataset_hash: 5ea77ac3c9fadc57e1db0c82fbb6709bef209dd9213eb8fe9423c13cca96ac1c
@@ -625,8 +625,8 @@ experiments:
 - id: MSSD-0001
   date: '2026-12-04'
   hypothesis: 'Pure-PyTorch/ROCm Mamba-2 SSD trains stably in bf16 on AMD RDNA3 without CUDA extensions and outperforms GRU-0001 and TMLA-0001 at matched tokens.'
-  git_commit: '0bf8b01'
-  main_commit: '0bf8b01'
+  git_commit: '7c5d479'
+  main_commit: '7c5d479'
   parent_experiment: GRU-0001-FULLVAL
   dataset: data/manifests/tinystories-smoke.yaml
   dataset_hash: 5ea77ac3c9fadc57e1db0c82fbb6709bef209dd9213eb8fe9423c13cca96ac1c
@@ -658,8 +658,8 @@ experiments:
 - id: HYBR-0001
   date: '2026-12-04'
   hypothesis: 'An 8:1 Mamba-2 SSD : Decoupled-RoPE MLA hybrid with basis-gated FactorEngram and TRAIN-compiled wtable-lm lowers perplexity below pure TMLA-0001 and pure MSSD-0001.'
-  git_commit: '0bf8b01'
-  main_commit: '0bf8b01'
+  git_commit: '7c5d479'
+  main_commit: '7c5d479'
   parent_experiment: MSSD-0001
   dataset: data/manifests/tinystories-smoke.yaml
   dataset_hash: 5ea77ac3c9fadc57e1db0c82fbb6709bef209dd9213eb8fe9423c13cca96ac1c
@@ -689,8 +689,8 @@ experiments:
 - id: P14-CORE-M2-V2
   date: '2026-12-04'
   hypothesis: 'With real PDA-constrained neural adapters, full symbolic dispatch, neuro-symbolic word-problem formalization, leakage-free routing, and held-out isotonic calibration, heterogeneous-core beats both symbolic-only and standalone neural models on frozen TEST with lower cost than all-experts.'
-  git_commit: '0bf8b01'
-  main_commit: '0bf8b01'
+  git_commit: '7c5d479'
+  main_commit: '7c5d479'
   parent_experiment: HYBR-0001
   dataset: data/manifests/core-objective-v2.yaml
   dataset_hash: b76c723938017022c4961135e88c073ffa62861c5c1ff772970ba26628faf797
@@ -723,8 +723,8 @@ experiments:
 - id: P09-BENCHMARK-V3
   date: '2026-12-04'
   hypothesis: 'Expanding TRAIN word_problems with varied natural-language phrasings and sharing sentiment lexicons across prompt-disjoint splits eliminates v2 adjective OOV artifacts while preserving zero formal_target leakage.'
-  git_commit: '0bf8b01'
-  main_commit: '0bf8b01'
+  git_commit: '7c5d479'
+  main_commit: '7c5d479'
   parent_experiment: P14-CORE-M2-V2
   dataset: data/manifests/core-objective-v3.yaml
   dataset_hash: a60ffa295935116ea2aacd892b4640ca36ae9c235bdff61a4d9185294adba660
@@ -749,8 +749,8 @@ experiments:
 - id: HYBR-0001-FORMAL-SFT
   date: '2026-12-04'
   hypothesis: 'SFT adaptation of frozen HYBR-0001 on TRAIN-only formal_target JSON pairs with live grounded-number BPE PDA decoding solves unseen natural-language word_problems without regex slot-filling.'
-  git_commit: '0bf8b01'
-  main_commit: '0bf8b01'
+  git_commit: '7c5d479'
+  main_commit: '7c5d479'
   parent_experiment: HYBR-0001
   dataset: data/manifests/core-objective-v3.yaml
   dataset_hash: a60ffa295935116ea2aacd892b4640ca36ae9c235bdff61a4d9185294adba660
@@ -777,8 +777,8 @@ experiments:
 - id: P14-CORE-M2-V3
   date: '2026-12-04'
   hypothesis: 'With neural SFT formalization (HYBR-0001-FORMAL-SFT), live BPE PDA decoding, real WTableBank story scoring, per-specialist calibration, and monotonic consensus, heterogeneous-core beats every standalone baseline on frozen TEST while strongly reducing cost vs all-experts.'
-  git_commit: '0bf8b01'
-  main_commit: '0bf8b01'
+  git_commit: '7c5d479'
+  main_commit: '7c5d479'
   parent_experiment: HYBR-0001-FORMAL-SFT
   dataset: data/manifests/core-objective-v3.yaml
   dataset_hash: a60ffa295935116ea2aacd892b4640ca36ae9c235bdff61a4d9185294adba660
