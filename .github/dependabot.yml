@@ -3,18 +3,44 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 10
+      interval: monthly
+    open-pull-requests-limit: 2
     groups:
-      github-actions:
+      github-actions-security:
+        applies-to: security-updates
         patterns:
           - '*'
+      github-actions:
+        applies-to: version-updates
+        patterns:
+          - '*'
+
   - package-ecosystem: pip
     directory: /
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 10
+      interval: monthly
+    open-pull-requests-limit: 2
+    # Pinned AMD ROCm runtime packages (configs/environments/rocm.yaml:
+    # do_not_pip_replace_torch: true). Never replace container ROCm builds
+    # with generic PyPI CPU/CUDA wheels.
+    ignore:
+      - dependency-name: torch
+      - dependency-name: torchvision
+      - dependency-name: torchaudio
+      - dependency-name: triton
+      - dependency-name: apex
+      - dependency-name: 'amd-*'
+      - dependency-name: 'rocm*'
+      # torch==2.12.0+rocm10.0.0 requires setuptools<82 (pkg_resources).
+      - dependency-name: setuptools
+        versions:
+          - '>=82.0.0'
     groups:
+      python-security:
+        applies-to: security-updates
+        patterns:
+          - '*'
       python-dependencies:
+        applies-to: version-updates
         patterns:
           - '*'

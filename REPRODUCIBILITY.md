@@ -22,6 +22,8 @@ Because [`SHA256SUMS.txt`](SHA256SUMS.txt) hashes repository-tracked metadata in
 1. **Commit 1 (code, configs, docs, tests, manifests):** Verify `make check`, `python3 scripts/verify-scaffold.py`, `sha256sum -c SHA256SUMS.txt`, and `audit`, then commit.
 2. **Commit 2 (registry provenance binding):** Bind Commit 1's short SHA to `git_commit` and `main_commit` on new registry entries, regenerate `SHA256SUMS.txt`, re-verify checks, and commit so `git status` is empty.
 
+`SHA256SUMS.txt` covers all tracked code, governance, config, manifest, test, and registry files, excluding `REPO_TREE.txt`, `SHA256SUMS.txt`, and Dependabot-managed dependency/CI manifests (`requirements.lock.txt`, `requirements.in`, `pyproject.toml`, `.github/dependabot.yml`, `.github/workflows/ci.yml`) so automated dependency PRs and squash-merges pass `sha256sum -c SHA256SUMS.txt --quiet` without false-positive failures.
+
 ## Random seeds & split isolation
 
 - Use explicit seeds for all runs; report `1,000`-iteration percentile-95% bootstrap intervals across `seeds=[1337, 2027, 31415]` for core ablations (`core-m2-v3`).
