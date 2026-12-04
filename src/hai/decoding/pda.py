@@ -607,19 +607,10 @@ class TokenPrefixMap:
 
 
 _FALLBACK_SEED_CORPUS: tuple[str, ...] = (
-    '{"answer": "positive"} {"answer": "negative"} {"answer": "library"}',
-    '{"answer": "greenhouse"} {"answer": "observatory"} {"answer": "courtyard"}',
+    '{"answer": "positive"} {"answer": "negative"}',
     '{"op": "arithmetic", "formal_expr": "6 * 5 - 3"}',
     '{"op": "linear_equations", "formal_expr": "4*x + 15 = 31"}',
-    '{"op": "unit_conversion", "formal_expr": "convert 15 km to m"}',
-    '{"op": "date_arithmetic", "formal_expr": "2026-05-14 + 12 days"}',
-    '{"op": "arithmetic", "formal_expr": "12 * 8 + 7"}',
-    '{"op": "linear_equations", "formal_expr": "3*x - 5 = 16"}',
-    '{"op": "unit_conversion", "formal_expr": "convert 18 h to min"}',
-    '{"op": "date_arithmetic", "formal_expr": "2026-09-22 - 14 days"}',
-    "positive negative yes no true false",
     "0123456789 +-*/()=.,:_{}\"[]",
-    "Story: Question: Options: arithmetic linear_equations unit_conversion date_arithmetic",
 )
 _FALLBACK_BPE_CACHE: tuple[Any, TokenPrefixMap] | None = None
 
@@ -640,7 +631,7 @@ def build_fallback_bpe_assets() -> tuple[Any, TokenPrefixMap]:
     tok.pre_tokenizer = ByteLevel(add_prefix_space=False)
     tok.decoder = ByteLevelDecoder()
     trainer = BpeTrainer(
-        vocab_size=512,
+        vocab_size=280,
         special_tokens=["<pad>", "<unk>", "<bos>", "<eos>"],
         initial_alphabet=ByteLevel.alphabet(),
         show_progress=False,
