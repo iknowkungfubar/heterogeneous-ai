@@ -6,7 +6,28 @@ vendor/
 requirements.lock.txt
 Cargo.lock
 
-# Python / IDE / agent index caches
+# Secrets, keys, and credentials
+.env
+*.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.kdbx
+*.gpg
+*credentials*.json
+*service-account*.json
+*client_secret*.json
+.netrc
+.pypirc
+secrets/
+.secrets/
+
+# Python / IDE / agent index & scratch caches (keep .agents/ visible)
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -14,6 +35,18 @@ __pycache__/
 .mypy_cache/
 .codegraph/
 .serena/
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+.claude/
+.codex/
+.cursor/
+.gemini/
+.aider*
 
 # Build & Rust/WASM outputs
 build/
@@ -22,7 +55,7 @@ dist/
 target/
 *.wasm
 
-# Datasets, checkpoints, binaries, & experiment stores
+# Datasets, checkpoints, binaries, archives, logs, & experiment stores
 data/raw/
 data/interim/
 data/processed/
@@ -38,4 +71,28 @@ wandb/
 *.bin
 *.joblib
 *.sqlite
+*.sqlite3
 *.db
+*.db-shm
+*.db-wal
+*.npz
+*.npy
+*.parquet
+*.arrow
+*.feather
+*.h5
+*.hdf5
+*.pkl
+*.pickle
+*.onnx
+*.gguf
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.7z
+*.log
+logs/
+tmp/
+scratch/
+backups/

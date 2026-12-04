@@ -19,7 +19,10 @@ updates:
     directory: /
     schedule:
       interval: monthly
-    open-pull-requests-limit: 2
+    # requirements.lock.txt is a frozen ROCm container `pip freeze` snapshot;
+    # disable routine non-security version bumps while keeping grouped
+    # security-updates (`python-security`) and ignore rules active.
+    open-pull-requests-limit: 0
     # Pinned AMD ROCm runtime packages (configs/environments/rocm.yaml:
     # do_not_pip_replace_torch: true). Never replace container ROCm builds
     # with generic PyPI CPU/CUDA wheels.

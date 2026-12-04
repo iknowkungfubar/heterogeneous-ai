@@ -16,6 +16,11 @@ tar --exclude='.git' --exclude='.env' --exclude='.env.*' \
     --exclude='artifacts/checkpoints' --exclude='artifacts/wtable' \
     --exclude='artifacts/routers' --exclude='artifacts/calibration' \
     --exclude='artifacts/ablations' --exclude='artifacts/environment' \
-    --exclude='artifacts/mlflow' --exclude='mlruns' \
+    --exclude='artifacts/mlflow' --exclude='artifacts/*/*' \
+    --exclude='mlruns' \
+    --exclude='*.pem' --exclude='*.key' \
+    --exclude='*credentials*.json' --exclude='*service-account*.json' \
+    --exclude='*client_secret*.json' \
+    --exclude='*.db' --exclude='*.sqlite*' --exclude='*.log' \
     -czf "$OUT" .
 echo "$OUT"

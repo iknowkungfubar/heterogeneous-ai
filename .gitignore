@@ -6,10 +6,29 @@ __pycache__/
 .mypy_cache/
 .coverage
 htmlcov/
+.DS_Store
+Thumbs.db
+
+# Secrets, keys, and credentials
 .env
+*.env
 .env.*
 !.env.example
-.DS_Store
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.kdbx
+*.gpg
+*credentials*.json
+*service-account*.json
+*client_secret*.json
+.netrc
+.pypirc
+secrets/
+.secrets/
 
 # Large/local data
 data/raw/**
@@ -19,28 +38,45 @@ data/processed/**
 data/multimodal/**
 !data/**/.gitkeep
 
-# Large/generated artifacts
-artifacts/checkpoints/**
-artifacts/tokenizers/**
-artifacts/embeddings/**
-artifacts/graphs/**
-artifacts/routers/**
-artifacts/calibration/**
-artifacts/ablations/**
-artifacts/wtable/**
-artifacts/retrieval/**
-artifacts/gnn/**
-artifacts/ssm/**
-artifacts/vision/**
-artifacts/multimodal/**
-artifacts/audio/**
-artifacts/environment/**
-artifacts/mlflow/**
+# Large/generated artifacts (preserve tracked artifacts/*/.gitkeep)
+artifacts/*
+!artifacts/*/
+artifacts/*/**
 !artifacts/**/.gitkeep
 *.pt
 *.pth
 *.ckpt
 *.safetensors
+
+# Databases, binary/numeric artifacts, archives, logs, and backups
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.npz
+*.npy
+*.parquet
+*.arrow
+*.feather
+*.h5
+*.hdf5
+*.pkl
+*.pickle
+*.joblib
+*.bin
+*.onnx
+*.gguf
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.7z
+*.log
+logs/
+tmp/
+scratch/
+backups/
 
 # Local experiment services
 mlruns/
@@ -51,7 +87,17 @@ build/
 dist/
 *.egg-info/
 
-# Local agent/code indexes and Rust/WASM builds
+# Local editor, agent scratch, & code-index directories (keep .agents/ tracked)
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
 .codegraph/
 .serena/
+.claude/
+.codex/
+.cursor/
+.gemini/
+.aider*
 target/
