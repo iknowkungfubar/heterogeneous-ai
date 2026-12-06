@@ -509,6 +509,45 @@ def main(argv: list[str] | None = None) -> int:
         "--split", choices=("validation", "test"), default="validation"
     )
     world_eval.add_argument("--require-real-checkpoints", action="store_true")
+    plan = sub.add_parser(
+        "plan", help="evaluate exact search, world-model planning, and counterfactuals"
+    )
+    plan_sub = plan.add_subparsers(dest="plan_command", required=True)
+    plan_eval = plan_sub.add_parser(
+        "evaluate", help="evaluate exact and learned-world-model planners on GridWorld"
+    )
+    plan_eval.add_argument(
+        "--planner",
+        choices=("bfs", "astar", "random-walk", "world-model-search", "all"),
+        required=True,
+    )
+    plan_eval.add_argument(
+        "--environment", choices=("gridworld",), default="gridworld"
+    )
+    plan_eval.add_argument(
+        "--split", choices=("validation", "test"), default="validation"
+    )
+    plan_eval.add_argument(
+        "--config", type=Path, default=Path("configs/planning/gridworld-plan-v1.yaml")
+    )
+    plan_eval.add_argument("--model-dir", type=Path, default=None)
+    plan_eval.add_argument("--jepa-dir", type=Path, default=None)
+    plan_eval.add_argument("--beam-width", type=int, default=None)
+    plan_eval.add_argument("--min-plan-confidence", type=float, default=None)
+    plan_eval.add_argument("--include-counterfactual", action="store_true")
+    plan_eval.add_argument("--require-real-checkpoints", action="store_true")
+    plan_cf = plan_sub.add_parser(
+        "counterfactual", help="evaluate counterfactual action and state-intervention reasoning"
+    )
+    plan_cf.add_argument(
+        "--config", type=Path, default=Path("configs/planning/gridworld-plan-v1.yaml")
+    )
+    plan_cf.add_argument(
+        "--split", choices=("validation", "test"), default="validation"
+    )
+    plan_cf.add_argument("--model-dir", type=Path, default=None)
+    plan_cf.add_argument("--jepa-dir", type=Path, default=None)
+    plan_cf.add_argument("--require-real-checkpoints", action="store_true")
     args = parser.parse_args(argv)
     if args.command == "env-check":
         return env_check()
@@ -1212,6 +1251,55 @@ def main(argv: list[str] | None = None) -> int:
                 parser.error(str(exc))
             return 0
         return 2
+    if args.command == "plan":
+        from hai.planning.evaluate import (
+            PlanningError,
+            evaluate_counterfactual,
+            evaluate_planning,
+        )
+
+        try:
+            if args.plan_command == "evaluate":
+                result = evaluate_planning(
+                    args.config,
+                    Path.cwd(),
+                    planner=args.planner,
+                    environment=args.environment,
+                    split=args.split,
+                    model_dir=args.model_dir,
+                    jepa_dir=args.jepa_dir,
+                    require_real_checkpoints=args.require_real_checkpoints,
+                    beam_width=args.beam_width,
+                    min_plan_confidence=args.min_plan_confidence,
+                    include_counterfactual=args.include_counterfactual,
+                )
+                result["tracking"] = log_cli_run(
+                    f"plan-evaluate-{args.planner}-{args.split}",
+                    result,
+                    tags={"phase": "P27", "command": "plan-evaluate", "split": args.split},
+                    params={"planner": args.planner, "split": args.split},
+                )
+            elif args.plan_command == "counterfactual":
+                result = evaluate_counterfactual(
+                    args.config,
+                    Path.cwd(),
+                    split=args.split,
+                    model_dir=args.model_dir,
+                    jepa_dir=args.jepa_dir,
+                    require_real_checkpoints=args.require_real_checkpoints,
+                )
+                result["tracking"] = log_cli_run(
+                    f"plan-counterfactual-{args.split}",
+                    result,
+                    tags={"phase": "P27", "command": "plan-counterfactual", "split": args.split},
+                    params={"split": args.split},
+                )
+            else:
+                return 2
+            print(json.dumps(result, indent=2, sort_keys=True))
+        except (PlanningError, OSError, KeyError, ValueError, json.JSONDecodeError) as exc:
+            parser.error(str(exc))
+        return 0
     if args.command == "model":
         from hai.models.gru import GRULanguageModel
         from hai.models.hybrid_core import SUPPORTED_ARCHITECTURES, HybridSequenceModel

@@ -2,7 +2,9 @@
 
 ## Status
 
-Proposed — Ready for `P27` Execution (`2026-12-06`). Extends [ADR-0003](ADR-0003-evaluation-before-multimodality.md), [ADR-0008](ADR-0008-unified-multimodal-routing-and-orchestration.md), and [ADR-0009](ADR-0009-world-model-and-horizon-rollouts.md) to complete **Milestone M7 (Predictive Intelligence)** by defining exact simulator search baselines (`BFS` / `A*`), batched uncertainty-aware world-model search across `world-model-v1` and controlled `world-jepa-v1`, structured counterfactual comparison, and the frozen `TEST` acceptance gate for `P27` (`Planning and counterfactual reasoning`).
+Accepted — Executed (`2026-12-06`). Extends [ADR-0003](ADR-0003-evaluation-before-multimodality.md), [ADR-0008](ADR-0008-unified-multimodal-routing-and-orchestration.md), and [ADR-0009](ADR-0009-world-model-and-horizon-rollouts.md) to complete **Milestone M7 (Predictive Intelligence)** with exact `BFS`/`A*` (`100.00%`, `A*` `3.61x` fewer expansions), `world-model-search` (`world-model-v1`, `99.22%` frozen `TEST` goal success, `0.78%` model-induced failures, `1.000` optimality), calibrated uncertainty protection on native continuous-latent `world-jepa-v1` (standard `TEST` + `64`-layout `L >= 10` key-door stress suite), and `100.00%` (`256/256`) frozen `TEST` counterfactual branch-ranking accuracy; promotes `P27 -> passed` and unlocks `P28 -> ready`.
+
+*(Validation note: `world-jepa-v1` achieved `100.00%` on short 4-step `validation_eval` layouts even in native continuous latent space, so `evaluate_planning` pairs standard `gridworld-v1` splits with a disjoint `L >= 10` key-door stress suite—`32` validation @ `seed=10001`, `64` test @ `seed=20002`—and native latent beam rollouts for `LatentJEPAWorldModel` to quantify multi-step latent uncertainty cleanly.)*
 
 ## Context
 

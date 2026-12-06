@@ -1179,3 +1179,62 @@ experiments:
     test_report_sha256: 69e797fbc794fc3211734d24f9823504f9ab756c19011ea1430ba3e8c4b666e4
   conclusion: 'LatentJEPAWorldModel cleared all ADR-0009 gates (100.00% H=1, 89.06% H=10, 0.070 ms median rollout) and beat all empirical baselines, but drifted -10.55 pp below direct STE world-model-v1 at H=10 (89.06% vs 99.61%); world-model-v1 is retained and world-jepa-v1 is preserved as a controlled comparison artifact.'
   next_action: 'Proceed to P27 planning with retained world-model-v1.'
+- id: P27-PLANNING-V1
+  date: '2026-12-06'
+  hypothesis: 'Exact BFS/A* baselines, batched uncertainty-aware world-model search (world-model-v1, tau=0.70), and structured counterfactual comparison clear all ADR-0010 frozen TEST gates (>=90% goal success, <5% model-induced failures, >=90% counterfactual accuracy, uncertainty protection on world-jepa-v1, and 100% simulation provenance).'
+  git_commit: PENDING_COMMIT_1
+  main_commit: PENDING_COMMIT_1
+  parent_experiment: P26-WORLD-MODEL-V1
+  dataset: data/world/gridworld-v1/manifest.json
+  dataset_hash: 486ffaa3c81d297576abb4f3904a9aa946d5b8c87f002809f6323424af001e95
+  tokenizer_hash: null
+  model_config: configs/planning/gridworld-plan-v1.yaml
+  training_config: configs/planning/gridworld-plan-v1.yaml
+  seed: 1337
+  status: passed
+  metrics:
+    validation_layouts: 64
+    validation_world_model_success: 1.0
+    validation_stress_world_jepa_tau0_selective: 0.125
+    validation_stress_world_jepa_tau70_selective: 0.8333333333333334
+    test_layouts: 128
+    source_overlap_with_train: false
+    bfs_test_success: 1.0
+    bfs_test_mean_expansions: 23.2578125
+    astar_test_success: 1.0
+    astar_test_mean_expansions: 6.4375
+    astar_test_optimality_ratio: 1.0
+    random_walk_test_success: 0.2421875
+    random_walk_test_hazard_rate: 0.328125
+    world_model_test_success: 0.9921875
+    world_model_test_95ci: [0.9765625, 1.0]
+    world_model_test_optimality_ratio: 1.0
+    world_model_test_model_induced_failure_rate: 0.0078125
+    world_model_test_hazard_rate: 0.0
+    world_model_vs_random_walk_95ci: [0.671875, 0.828125]
+    world_model_test_median_ms: 18.615261506056413
+    world_model_peak_memory_bytes: 92792832
+    world_jepa_test_tau70_selective: 1.0
+    world_jepa_test_tau0_selective: 0.9921875
+    stress_test_layouts: 64
+    stress_world_model_test_success: 1.0
+    stress_world_jepa_tau0_selective: 0.265625
+    stress_world_jepa_tau70_selective: 0.8571428571428571
+    stress_world_jepa_tau0_mif_rate: 0.078125
+    stress_world_jepa_tau70_mif_rate: 0.03125
+    counterfactual_test_pairs: 256
+    counterfactual_world_model_acc: 1.0
+    counterfactual_world_model_reward_mae: 0.027691171570913865
+    counterfactual_world_jepa_acc: 1.0
+    counterfactual_random_acc: 0.484375
+    counterfactual_copy_state_acc: 0.00390625
+    counterfactual_vs_random_95ci: [0.453125, 0.57421875]
+    simulation_provenance_rate: 1.0
+    unverified_rate: 1.0
+    world_model_checkpoint_sha256: c7dca7988bd2f140d619782bc063ba86bea118dfe7b3785b48e7a7f35e8e8385
+    world_jepa_checkpoint_sha256: 3308277908fb23e269efed40cb9a0d267c92d9b5fdbbe61ceca4a1fc5516f7b8
+    validation_report_sha256: 5c2d6fe845260fd4561396ead747a97ac18247eb825c904aa7df102d7b136e6f
+    test_report_sha256: fdad6ffa21b642efd9f5a8a5300503e6eeb3842effe10118e6a0d857f691b4b9
+    counterfactual_report_sha256: 9162680e6044afb95f1d2a4a95e19ff356ed4d8e16380bb904a99cebc487b3b5
+  conclusion: 'Exact BFS/A* achieved 100.00% on 128 frozen TEST layouts (A* 3.61x fewer expansions at 1.000 optimality); world-model-search (world-model-v1) reached 99.22% real success (0.78% model-induced failures, 1.000 optimality, +75.00 pp over random-walk); calibrated tau=0.70 on world-jepa-v1 improved selective accuracy (+0.78 pp standard TEST; +59.15 pp and 2.5x lower model-induced failures on 64 long-horizon key-door TEST layouts); counterfactual ranking reached 100.00% (256/256) with 100% simulation provenance; P27 passed.'
+  next_action: 'Unlock P28 (Compute-aware reinforcement learning orchestration).'

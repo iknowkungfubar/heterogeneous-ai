@@ -38,9 +38,17 @@ On frozen layout-disjoint `gridworld-v1` `TEST` (`128` unseen BFS-solvable layou
 - **Retained `world-model-v1` (`GridWorldTransitionNet`, `1,037,194` params, `STE` rollout training):** **`100.00%`** (`H=1`), **`100.00%`** (`H=2`), **`99.74%`** (`H=5`), and **`99.61%`** (`H=10`, `95%` CI `[0.9909, 1.0000]`) exact state accuracy, `0.00%` illegal states across all horizons, calibrated `ECE = 0.0019` (`Brier = 0.0018`), `0.105 ms` steady-state median rollout latency (`16.442 ms` p95), `111.95 MB` peak eval VRAM (`754.62 MB` train), and `100%` `provenance: "simulation"`, beating all three empirical baselines at every horizon (`min_paired_ci_low = +0.2721`).
 - **Controlled `world-jepa-v1` (`LatentJEPAWorldModel`, `723,850` trainable / `962,250` total params):** `100.00%` (`H=1`), `99.61%` (`H=2`), `98.05%` (`H=5`), and `89.06%` (`H=10`, `0.070 ms` median latent rollout latency). Cleared all `ADR-0009` gates, but drifted `-10.55 pp` below `world-model-v1` at `H=10`; `world-model-v1` is retained.
 
-## Active Stage 4+ Research Questions (`P27`–`P35`)
+## Planning & Counterfactual Reasoning (`P27-PLANNING-V1`, `ADR-0010`, `passed`)
 
-- **Planning, RL, & Lifecycle (`P27`–`P35`):** Can planning and counterfactual search (`P27`, now `ready`) leverage retained `world-model-v1` alongside exact `BFS`/`A*` search? Can constrained RL routing (`P28`) adaptively outperform static `router-v4`, and how do continual-learning regression guards (`P29`) and `v4` full-deduplication reliability benchmarks (`P33`) perform end-to-end?
+On frozen layout-disjoint `gridworld-v1` `TEST` (`128` unseen layouts, `require_real_checkpoints=true`), `64` unseen `L >= 10` key-door stress layouts (`seed=20002`), and `256` balanced counterfactual pairs (`128` action + `128` intervention):
+- **Exact baselines:** `BFS` and `A*` both achieved **`100.00%`** (`128/128`, `path_optimality_ratio = 1.000`), with `A*` cutting mean node expansions **`3.61x`** (`6.44` vs `23.26`); `random-walk` reached `24.22%` with `32.81%` hazard collisions.
+- **Batched world-model planning (`world-model-v1`, `tau = 0.70`, `beam_width = 12`):** **`99.22%`** (`127/128`, 95% CI `[0.9766, 1.0000]`) real goal success (**`+75.00 pp`**, paired 95% CI `[+67.19 pp, +82.81 pp]` vs `random-walk`), `path_optimality_ratio = 1.000`, `0.78%` (`1/128`) model-induced failures, `0.00%` hazard collisions, `18.62 ms` median latency, `92.79 MB` peak VRAM; and **`100.00%`** (`64/64`, `0.00%` model-induced failures) on `L >= 10` key-door stress layouts.
+- **Uncertainty respect (`world-jepa-v1`, `tau = 0.70` vs `0.00`):** On standard `TEST`, `tau = 0.70` raised selective accuracy from `99.22%` to **`100.00%`** (`126/126`); on `64` `L >= 10` key-door stress layouts, `tau = 0.70` raised selective accuracy from `26.56%` to **`85.71%`** (**`+59.15 pp`**) and cut model-induced failures **`2.5x`** (`7.81% -> 3.13%`).
+- **Counterfactual reasoning:** Both `world-model-v1` and `world-jepa-v1` reached **`100.00%`** (`256/256`, 95% CI `[1.000, 1.000]`) branch-ranking accuracy vs `48.44%` `random` (`+51.56 pp`, paired CI `[+45.31, +57.42]`), `50.00%` `majority-class`, and `0.39%` `copy-state`, with `100%` `provenance: "simulation"` and `verified: False`.
+
+## Active Stage 4+ Research Questions (`P28`–`P35`)
+
+- **RL Orchestration & Lifecycle (`P28`–`P35`):** Can constrained RL routing (`P28`, now `ready`) adaptively outperform static `router-v4`, and how do continual-learning regression guards (`P29`) and `v4` full-deduplication reliability benchmarks (`P33`) perform end-to-end?
 
 ## Scientific rules
 

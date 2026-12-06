@@ -1,0 +1,25 @@
+id: gridworld-plan-v1
+environment: gridworld
+dataset_dir: data/world/gridworld-v1
+world_model_config: configs/models/world.yaml
+jepa_model_config: configs/models/world-jepa.yaml
+world_model_dir: artifacts/world/world-model-v1
+jepa_model_dir: artifacts/world/world-jepa-v1
+max_steps: 24
+max_expansions: 6000
+beam_width: 12
+min_plan_confidence: 0.70
+risk_penalty: 0.0
+verify_goal_rollout: true
+random_walk_seed: 1337
+stress_test_layouts_val: 32
+stress_test_layouts_test: 64
+stress_min_bfs_steps: 10
+stress_seed_val: 10001
+stress_seed_test: 20002
+bootstrap_seeds:
+  - 1337
+  - 2027
+  - 31415
+bootstrap_iterations: 1000
+output_dir: artifacts/planning

@@ -15,7 +15,8 @@ Leakage-Free Multimodal Task Router (router-v4, 33 structural/text/acoustic feat
     ├──► stage3_experts: gnn-v2 (RelationalGNN), vision-v2 (ConvStemViT), visual-fusion-v2 (FusionModelV2),
     │                    audio-v2 (AudioConformerTiny), speech-asr-v2 (CTCAudioASR)
     ├──► world_model: world-model-v1 (GridWorldTransitionNet + WorldModelSimulator, provenance="simulation")
-    └──► [Future M7-M9] Planning & Counterfactuals (P27, ready), Constrained RL (P28), Lifecycle (P29+)
+    ├──► planning: BFS / A* / batched world-model-search + Counterfactual API (P27, passed)
+    └──► [Future M8-M9] Constrained RL (P28, ready), Continual Learning (P29), Lifecycle (P30+)
     │
     ▼
 LIFO-Stack PDA Constrained Decoder (bpe-8192-v1 TokenPrefixMap, AgentSpec draft cache)
@@ -70,4 +71,5 @@ MemoryStores (working / episodic / semantic / procedural SQLite) + GraphStore + 
 - **Stage 3 Graph, Vision, Multimodal, Audio, & Speech Specialists (`P18-v2`, `P20-v2`–`P24-v2`, `passed`):** Inductive 3-layer residual `RelationalGNN` (`gnn.py`), `ConvStemViT` (`vision.py`), `SceneImageTextModel` (`multimodal.py`), `FusionModelV2` (`fusion.py`), `LogMelFrontend` + `AudioConformerTiny` (`audio.py`), and `CTCAudioASR` / `SpeechTextAlignmentV2` (`speech.py`), exposed through SHA-256-verified `stage3_experts` (`GraphNeuralExpert`, `VisionExpert`, `VisualReasoningExpert`, `AudioExpert`, `SpeechASRExpert`) and combined via `all_experts` in `src/hai/experts/protocol.py`.
 - **Unified Multimodal Orchestration (`P25`, `passed`, `src/hai/evaluation/multimodal_benchmark.py`, `src/hai/evaluation/multimodal_system.py`):** End-to-end untagged benchmark generation, calibration, and comparison against `modality-rule`, `all-experts`, and empirical baselines under `ADR-0008`.
 - **World Model & Simulation Boundary (`P26`, `passed`, `src/hai/world/`):** Pure-Python/NumPy layout-disjoint deterministic `GridWorldEnv` (`gridworld-v1`, BFS-solvable) paired with scratch `GridWorldTransitionNet` (`world-model-v1`, `1,037,194` params) and controlled `LatentJEPAWorldModel` (`world-jepa-v1`) evaluated across horizons `H ∈ {1, 2, 5, 10}` (`src/hai/world/rollouts.py`), exposed through SHA-256-verified `WorldModelSimulator` / `WorldModelExpert` (`src/hai/world/simulator.py`) enforcing `provenance: "simulation"` on 100% of predicted outputs (`ADR-0009`).
-- **Planned (`P27`–`P35`):** Planner (`P27`, now `ready`, `src/hai/planning/`), constrained RL (`src/hai/reinforcement/`), and local HTTP service (`src/hai/serving/`).
+- **Planning & Counterfactual Reasoning (`P27`, `passed`, `src/hai/planning/`):** Pure-Python exact `BFS` / admissible Manhattan `A*` / `random-walk` + exact `GridWorldEnv` execution verifier (`search.py`), batched uncertainty-aware `world-model-search` (`world_search.py`, supporting batched `horizon=1` state search for `world-model-v1` and native continuous-latent rollouts for `world-jepa-v1` with calibrated confidence gating `tau = 0.70` and clean abstention), structured action/state-intervention counterfactual API (`counterfactual.py`), and unified evaluation harness (`evaluate.py`, `hai plan evaluate|counterfactual`) under `ADR-0010`.
+- **Planned (`P28`–`P35`):** Constrained RL (`P28`, now `ready`, `src/hai/reinforcement/`), continual learning (`P29`), and local HTTP service (`src/hai/serving/`).
