@@ -97,6 +97,7 @@ bfe44b65f69ff7c736ff7c461d3c4cd3bd6eea7402efb3ccc41c60986ade4de3  docs/decisions
 b07113df48d63c5c2f6c06ab1fa14b57de6ac313d02e38e9dbd42597e162e283  docs/decisions/ADR-0005-core-remediation-and-hybrid-architecture.md
 58c4a290b08faa1ce17bd99ae4c718687268b5e8c7a3ac69a231af90f8400cb8  docs/decisions/ADR-0006-stage-2b-neuro-symbolic-and-calibration-remediation.md
 828a1eb0d8a7d34b95442826156663388895e858990602c88949599e44d82a4b  docs/decisions/ADR-0007-stage-3-graph-and-multimodal-remediation.md
+7aa62cc11c5ad2837bd21b25c49c37c04f6c71b82429959ac986a8a17fc8d065  docs/decisions/ADR-0008-unified-multimodal-routing-and-orchestration.md
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs/experiment-reports/.gitkeep
 a882d0c12e89f56514c688ad84946fbe539922fe16cae3cf49cef2d3fe9dc297  docs/experiment-reports/P00-repository-bootstrap-2026-09-13.md
 07765b2218a60cd086a7079096c092fdeaa4d0874263302e836b6301fd822a80  docs/experiment-reports/P01-host-preflight-2026-09-13.md
@@ -150,7 +151,7 @@ b9d0c2463e7cd36d760662d6545c7c83045d2c9dfd8779307ed049ef158e7a33  docs/model-car
 b1b2bca12b0987cb7ed11edcff2d29a7b6770add57577b8e33b2208790d77c98  docs/model-cards/transformer-mla-v2.md
 141b0f090f8140e2a16c8222c7ae52cd28eed7188307490621f6d76e3c399b22  docs/model-cards/vision-v2.md
 ed80d3caa4243b5f06dcc490ba57c6ded57efd4693ca9301eecdfdd3597912ef  docs/model-cards/visual-fusion-v2.md
-31a687f7e9f6c2fdb7353fda14c91f0d09f585173a034b3b260b788661ac18d5  docs/phase-plans/INDEX.md
+eba06d846c57db51f0a41da45c1de50270834a9220b9095b72da0bf1f07a7d5c  docs/phase-plans/INDEX.md
 784e44a4f8d13db68b72c9d3777ed1654776c79bab93a3bb800c5c73ff0c2278  docs/phase-plans/P00-repository-bootstrap.md
 0e3c425b2fdc75e355a6ad93ffe980aba8419cf04b81e1119021488dcd60e06f  docs/phase-plans/P01-host-gpu-docker-and-rocm-environment.md
 b2ea69f92ad915e7b0d066f15d84e7d39ef911e316e80d52db9832a7e38ebc14  docs/phase-plans/P02-pytorch-fundamentals-and-gpu-training-smoke-tests.md
@@ -176,6 +177,7 @@ fc40d227427e461c7d5313772f0045b06a0e23b47193e108e9607a9bbc90ce66  docs/phase-pla
 cd52e38aff82c5f1ea079c25d91b975a6775e536b6ddd9b5d947e9104e096bf6  docs/phase-plans/P22-multimodal-fusion-and-visual-reasoning.md
 ec83f8212307bb562ef64ac3301f8693fa53d7acc6e9c0c189e19884f4822569  docs/phase-plans/P23-audio-specialist-from-scratch.md
 62a9fd17a47491d643e0587165901aefd01b46ccc0c60569ae40fdad0bcd495a  docs/phase-plans/P24-audio-text-alignment-and-speech.md
+88be24a7e033cd4530c482a90aa70ff3a2c982deb685c0333eb9774352fec81f  docs/phase-plans/P25-IMPLEMENTATION-PLAN.md
 2c79ebbd2ee17aa46b404b2e36b038523712a6d925c8db18dbf264805b563ae0  docs/phase-plans/P25-unified-multimodal-router-and-expert-orchestration.md
 ad76edf0a0cb0f1357bca7ff964ca8292090faacd7f0059b59819747e92dd115  docs/phase-plans/P26-world-model.md
 101892bebde2a0cf0a010f8c1da1018d22ce2b81cc45387ccc18225e82f7eada  docs/phase-plans/P27-planning-and-counterfactual-reasoning.md
