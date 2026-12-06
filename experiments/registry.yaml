@@ -1182,8 +1182,8 @@ experiments:
 - id: P27-PLANNING-V1
   date: '2026-12-06'
   hypothesis: 'Exact BFS/A* baselines, batched uncertainty-aware world-model search (world-model-v1, tau=0.70), and structured counterfactual comparison clear all ADR-0010 frozen TEST gates (>=90% goal success, <5% model-induced failures, >=90% counterfactual accuracy, uncertainty protection on world-jepa-v1, and 100% simulation provenance).'
-  git_commit: PENDING_COMMIT_1
-  main_commit: PENDING_COMMIT_1
+  git_commit: 09d7bcd
+  main_commit: 09d7bcd
   parent_experiment: P26-WORLD-MODEL-V1
   dataset: data/world/gridworld-v1/manifest.json
   dataset_hash: 486ffaa3c81d297576abb4f3904a9aa946d5b8c87f002809f6323424af001e95
