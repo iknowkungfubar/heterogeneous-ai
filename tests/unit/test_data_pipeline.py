@@ -282,3 +282,16 @@ def test_fsdd_speaker_disjoint_prepare_verify_and_overlap_guard(tmp_path: Path) 
     bad_cfg_path.write_text(yaml.safe_dump(bad_cfg), encoding="utf-8")
     with pytest.raises(DataGovernanceError, match="speaker overlap"):
         verify_dataset(bad_cfg_path, tmp_path)
+
+
+def test_cli_data_inspect_config_without_torch(capsys: pytest.CaptureFixture[str]) -> None:
+    import json
+
+    from hai.cli.main import main as cli_main
+
+    code = cli_main(
+        ["data", "inspect-config", "--config", "configs/datasets/fashion-mnist-v1.yaml"]
+    )
+    assert code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["id"] == "fashion-mnist-v1"

@@ -32,48 +32,6 @@ from hai.graph.store import self_test as graph_self_test
 from hai.memory.store import MemoryError, MemoryStore
 from hai.memory.store import self_test as memory_self_test
 from hai.memory.wtable import WTableGovernanceError, compile_wtable_from_manifest
-from hai.models.audio import AudioError, evaluate_audio, train_audio
-from hai.models.audio import data_verify as audio_data_verify
-from hai.models.fusion import FusionError, evaluate_fusion, train_fusion
-from hai.models.fusion import data_verify as fusion_data_verify
-from hai.models.gnn import (
-    GNNEvaluationError,
-    compare_gnn,
-    evaluate_gnn,
-    train_gnn,
-)
-from hai.models.gru import (
-    GRUGovernanceError,
-    GRULanguageModel,
-    compare_errors,
-    evaluate_gru,
-    train_gru,
-)
-from hai.models.multimodal import (
-    MultimodalError,
-    evaluate_alignment,
-    train_alignment,
-)
-from hai.models.multimodal import data_verify as multimodal_data_verify
-from hai.models.speech import SpeechError, evaluate_asr, train_asr
-from hai.models.speech import data_verify as speech_data_verify
-from hai.models.speech import evaluate_alignment as evaluate_speech_alignment
-from hai.models.speech import train_alignment as train_speech_alignment
-from hai.models.state_space import (
-    StateSpaceError,
-    benchmark_against_gru,
-    compatibility_check,
-    smoke_train,
-)
-from hai.models.transformer_smoke import (
-    TinyCausalDecoder,
-    TransformerGovernanceError,
-    evaluate_model,
-    generate_text,
-    load_model_config,
-    train_model,
-)
-from hai.models.vision import VisionError, data_verify, evaluate_vision, train_vision
 from hai.retrieval.engine import (
     RetrievalError,
     build_index,
@@ -138,7 +96,7 @@ def _benchmark_config_path(value: str) -> Path:
         raise OSError(f"unknown benchmark config: {value}") from exc
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="hai")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("env-check", help="show PyTorch/ROCm GPU visibility")
@@ -495,7 +453,7 @@ def main() -> int:
     audio_asr_evaluate.add_argument(
         "--split", choices=("validation", "test"), default="validation"
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.command == "env-check":
         return env_check()
     if args.command == "memory":
@@ -579,6 +537,8 @@ def main() -> int:
             parser.error(str(exc))
         return 0
     if args.command == "gnn":
+        from hai.models.gnn import GNNEvaluationError, evaluate_gnn, train_gnn
+
         try:
             if args.gnn_command == "train":
                 result = train_gnn(args.config, Path.cwd())
@@ -599,6 +559,8 @@ def main() -> int:
     if args.command == "compare":
         if args.compare_command != "graph-baseline":
             return 2
+        from hai.models.gnn import GNNEvaluationError, compare_gnn
+
         try:
             if args.model not in {"gnn-v1", "gnn-v2"}:
                 return 2
@@ -614,6 +576,13 @@ def main() -> int:
             parser.error(str(exc))
         return 0
     if args.command == "mamba":
+        from hai.models.state_space import (
+            StateSpaceError,
+            benchmark_against_gru,
+            compatibility_check,
+            smoke_train,
+        )
+
         try:
             if args.mamba_command == "compatibility-check":
                 result = compatibility_check(args.config, Path.cwd())
@@ -636,6 +605,8 @@ def main() -> int:
             parser.error(str(exc))
         return 0
     if args.command == "vision":
+        from hai.models.vision import VisionError, data_verify, evaluate_vision, train_vision
+
         try:
             if args.vision_command == "data-verify":
                 result = data_verify(args.config, Path.cwd())
@@ -656,6 +627,11 @@ def main() -> int:
             parser.error(str(exc))
         return 0
     if args.command == "multimodal":
+        from hai.models.fusion import FusionError, evaluate_fusion, train_fusion
+        from hai.models.fusion import data_verify as fusion_data_verify
+        from hai.models.multimodal import MultimodalError, evaluate_alignment, train_alignment
+        from hai.models.multimodal import data_verify as multimodal_data_verify
+
         try:
             if args.multimodal_command == "train-image-text-alignment":
                 result = train_alignment(args.config, Path.cwd())
@@ -691,6 +667,13 @@ def main() -> int:
             parser.error(str(exc))
         return 0
     if args.command == "audio":
+        from hai.models.audio import AudioError, evaluate_audio, train_audio
+        from hai.models.audio import data_verify as audio_data_verify
+        from hai.models.speech import SpeechError, evaluate_asr, train_asr
+        from hai.models.speech import data_verify as speech_data_verify
+        from hai.models.speech import evaluate_alignment as evaluate_speech_alignment
+        from hai.models.speech import train_alignment as train_speech_alignment
+
         try:
             if args.audio_command == "data-verify":
                 result = audio_data_verify(args.config, Path.cwd())
@@ -1023,9 +1006,15 @@ def main() -> int:
             parser.error(str(exc))
         return 0
     if args.command == "model":
-        try:
-            from hai.models.hybrid_core import SUPPORTED_ARCHITECTURES, HybridSequenceModel
+        from hai.models.gru import GRULanguageModel
+        from hai.models.hybrid_core import SUPPORTED_ARCHITECTURES, HybridSequenceModel
+        from hai.models.transformer_smoke import (
+            TinyCausalDecoder,
+            TransformerGovernanceError,
+            load_model_config,
+        )
 
+        try:
             config = load_model_config(args.config)
             tokenizer_config = json.loads(args.tokenizer.read_text(encoding="utf-8"))
             config["vocab_size"] = len(tokenizer_config["model"]["vocab"])
@@ -1045,16 +1034,24 @@ def main() -> int:
         except (TransformerGovernanceError, OSError, KeyError, json.JSONDecodeError) as exc:
             parser.error(str(exc))
         return 0
-    try:
-        from hai.models.hybrid_core import (
-            SUPPORTED_ARCHITECTURES,
-            HybridCoreError,
-            evaluate_hybrid_model,
-            generate_hybrid_text,
-            sft_adapt_hybrid_model,
-            train_hybrid_model,
-        )
+    from hai.models.gru import GRUGovernanceError, compare_errors, evaluate_gru, train_gru
+    from hai.models.hybrid_core import (
+        SUPPORTED_ARCHITECTURES,
+        HybridCoreError,
+        evaluate_hybrid_model,
+        generate_hybrid_text,
+        sft_adapt_hybrid_model,
+        train_hybrid_model,
+    )
+    from hai.models.transformer_smoke import (
+        TransformerGovernanceError,
+        evaluate_model,
+        generate_text,
+        load_model_config,
+        train_model,
+    )
 
+    try:
         if args.command == "sft-adapt":
             result = sft_adapt_hybrid_model(
                 args.model,

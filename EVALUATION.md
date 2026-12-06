@@ -4,7 +4,7 @@
 
 - **Unit tests** verify individual module invariants, security checks, and numerical/step equivalence (`pytest -m 'not gpu and not slow'`).
 - **Integration tests** verify end-to-end pipelines (`TRAIN` routing → `validation_cal`/`validation_eval` calibration → verifier → consensus → ablation).
-- **Smoke tests** verify miniature GPU/ROCm forward/backward, optimization, and checkpointing (`scripts/gpu-smoke.sh`, `tests/smoke/`). Note: synthetic smoke tasks (`passed-smoke-only` in `P18`, `P20`–`P24`) never pass downstream milestones (`ADR-0003`, `ADR-0005`).
+- **Smoke tests** verify miniature GPU/ROCm forward/backward, optimization, and checkpointing (`scripts/gpu-smoke.sh`, `tests/smoke/`). Note: synthetic smoke tasks (such as the historical v1 smoke baselines in `P18`, `P20`–`P24`) never pass downstream milestones (`ADR-0003`, `ADR-0005`).
 - **Full-split validation** evaluates sequence models across **every block** of the `VALIDATION` split (`4,245` blocks = `2,173,440` tokens on `tinystories-smoke-v1`; single-batch `batch 0` evaluations are prohibited).
 - **Frozen test evaluation** runs once per frozen milestone suite (`core-m2-v2`, `core-m2-v3`) and stays out of tuning loops.
 
