@@ -1459,3 +1459,942 @@ def core_experts(
                 f"formalizer={pool['neuro-symbolic'].model_version!r}"
             )
     return pool
+
+
+# ---------------------------------------------------------------------------
+# Stage 3 Remediation (P18-v2 & P20-v2..P24-v2): Modality ExpertAdapters
+# ---------------------------------------------------------------------------
+
+
+def _parse_modality_payload(prompt: str, expected_modality: str) -> tuple[str, Any]:
+    stripped = prompt.strip()
+    if not stripped.startswith("{"):
+        return "not_applicable", f"prompt is not a {expected_modality} JSON payload"
+    try:
+        payload = json.loads(stripped)
+    except json.JSONDecodeError:
+        if f'"{expected_modality}"' in stripped:
+            return "error", f"malformed {expected_modality} JSON payload"
+        return "not_applicable", "unparseable non-matching JSON payload"
+    if not isinstance(payload, dict):
+        return "not_applicable", "JSON payload must be a mapping"
+    mod = payload.get("modality")
+    if mod != expected_modality:
+        return "not_applicable", f"modality {mod!r} != {expected_modality!r}"
+    return "ok", payload
+
+
+def _not_applicable_result(
+    task_id: str, expert_id: str, model_version: str, reason: str, started: float
+) -> ExpertResult:
+    return ExpertResult(
+        schema_version="1.0",
+        task_id=task_id,
+        expert_id=expert_id,
+        model_version=model_version,
+        answer=None,
+        evidence=[EvidenceRef("not_applicable", task_id, {"reason": reason})],
+        latency_ms=(time.perf_counter() - started) * 1000.0,
+        status="not_applicable",
+        metadata={"active_parameters": 0},
+    )
+
+
+def _error_result(
+    task_id: str,
+    expert_id: str,
+    model_version: str,
+    reason: str,
+    started: float,
+    *,
+    active_parameters: int = 0,
+) -> ExpertResult:
+    return ExpertResult(
+        schema_version="1.0",
+        task_id=task_id,
+        expert_id=expert_id,
+        model_version=model_version,
+        answer=None,
+        evidence=[EvidenceRef("malformed_modality_input", task_id, {"reason": reason})],
+        latency_ms=(time.perf_counter() - started) * 1000.0,
+        status="error",
+        metadata={"active_parameters": active_parameters},
+    )
+
+
+def _apply_optional_calibrator(
+    calibrator_artifact: dict[str, Any] | None, raw_conf: float
+) -> float | None:
+    if calibrator_artifact is None:
+        return None
+    from hai.calibration.engine import apply_calibrator_score
+
+    val = float(apply_calibrator_score(calibrator_artifact, raw_conf))
+    return min(max(val, 0.0), 1.0)
+
+
+def _load_optional_calibrator(path: Path | None) -> dict[str, Any] | None:
+    if path is None or not path.is_file():
+        return None
+    from hai.calibration.engine import load_calibrator_artifact
+
+    return load_calibrator_artifact(path)
+
+
+def _normalize_image_array(arr: np.ndarray, expected_size: int) -> np.ndarray:
+    if arr.ndim != 2 or arr.shape != (expected_size, expected_size):
+        raise ValueError(f"expected ({expected_size}, {expected_size}) image, got {arr.shape}")
+    if not np.isfinite(arr).all():
+        raise ValueError("image contains non-finite values")
+    f = arr.astype(np.float32)
+    if float(f.max()) > 1.5:
+        return (f / 255.0 - 0.5) / 0.5
+    if float(f.min()) >= 0.0 and float(f.max()) <= 1.0:
+        return (f - 0.5) / 0.5
+    return f
+
+
+class GraphNeuralExpert:
+    """SHA-256-verified inductive RelationalGNN ExpertAdapter (P18-v2)."""
+
+    expert_id = "gnn-v2"
+    model_version = "gnn-v2"
+
+    def __init__(
+        self,
+        *,
+        model: Any = None,
+        feature_dim: int = 16,
+        checkpoint_sha256: str | None = None,
+        calibrator: dict[str, Any] | None = None,
+    ) -> None:
+        self.model = model
+        self.feature_dim = feature_dim
+        self.checkpoint_sha256 = checkpoint_sha256
+        self.calibrator = calibrator
+
+    @classmethod
+    def from_checkpoint(
+        cls, checkpoint_path: Path, calibrator_path: Path | None = None
+    ) -> GraphNeuralExpert:
+        import torch
+
+        from hai.common.checkpoints import verify_and_load_checkpoint
+        from hai.data.pipeline import sha256_file
+        from hai.models.gnn import RelationalGNN
+
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        ckpt = verify_and_load_checkpoint(checkpoint_path, map_location=device)
+        cfg = ckpt["config"]
+        model = RelationalGNN(
+            int(cfg["feature_dim"]),
+            int(cfg["hidden_dim"]),
+            int(cfg["classes"]),
+            layers=int(cfg["layers"]),
+        ).to(device)
+        model.load_state_dict(ckpt["state_dict"])
+        model.eval()
+        return cls(
+            model=model,
+            feature_dim=int(cfg["feature_dim"]),
+            checkpoint_sha256=sha256_file(checkpoint_path),
+            calibrator=_load_optional_calibrator(calibrator_path),
+        )
+
+    def _active_parameters(self) -> int:
+        return int(self.model.parameter_count()) if self.model is not None else 0
+
+    def predict(
+        self,
+        task_id: str,
+        features: Any,
+        adjacency: Any,
+        *,
+        target_node: int | None = None,
+        started: float | None = None,
+    ) -> ExpertResult:
+        t0 = started if started is not None else time.perf_counter()
+        if self.model is None:
+            return _not_applicable_result(
+                task_id, self.expert_id, self.model_version, "gnn-v2 checkpoint not loaded", t0
+            )
+        import torch
+
+        try:
+            feat_arr = np.asarray(features, dtype=np.float32)
+            adj_arr = np.asarray(adjacency, dtype=np.float32)
+        except (TypeError, ValueError) as exc:
+            return _error_result(
+                task_id, self.expert_id, self.model_version, str(exc), t0,
+                active_parameters=self._active_parameters(),
+            )
+        if feat_arr.ndim != 2 or feat_arr.shape[1] != self.feature_dim or feat_arr.shape[0] < 1:
+            return _error_result(
+                task_id,
+                self.expert_id,
+                self.model_version,
+                f"expected (N, {self.feature_dim}) features, got {feat_arr.shape}",
+                t0,
+                active_parameters=self._active_parameters(),
+            )
+        n = feat_arr.shape[0]
+        if adj_arr.ndim != 2 or adj_arr.shape != (n, n):
+            return _error_result(
+                task_id,
+                self.expert_id,
+                self.model_version,
+                f"expected ({n}, {n}) adjacency, got {adj_arr.shape}",
+                t0,
+                active_parameters=self._active_parameters(),
+            )
+        if not np.isfinite(feat_arr).all() or not np.isfinite(adj_arr).all():
+            return _error_result(
+                task_id,
+                self.expert_id,
+                self.model_version,
+                "graph inputs contain non-finite values",
+                t0,
+                active_parameters=self._active_parameters(),
+            )
+        if target_node is not None and not (0 <= int(target_node) < n):
+            return _error_result(
+                task_id,
+                self.expert_id,
+                self.model_version,
+                f"target_node {target_node} out of bounds for N={n}",
+                t0,
+                active_parameters=self._active_parameters(),
+            )
+
+        device = next(self.model.parameters()).device
+        ft = torch.from_numpy(feat_arr).to(device)
+        adj_t = torch.from_numpy(adj_arr).to(device)
+        norm_adj = adj_t / adj_t.sum(dim=1, keepdim=True).clamp_min(1.0)
+        with torch.no_grad():
+            probs = torch.softmax(self.model(ft, norm_adj), dim=-1)
+        if target_node is not None:
+            idx = int(target_node)
+            conf = float(probs[idx].max().cpu())
+            ans = str(int(probs[idx].argmax().cpu()))
+        else:
+            preds = probs.argmax(dim=-1).cpu().tolist()
+            conf = float(probs.max(dim=-1).values.mean().cpu())
+            ans = str(preds[0]) if n == 1 else json.dumps(preds)
+        cal_conf = _apply_optional_calibrator(self.calibrator, conf)
+        return ExpertResult(
+            schema_version="1.0",
+            task_id=task_id,
+            expert_id=self.expert_id,
+            model_version=self.model_version,
+            answer=ans,
+            raw_score=conf,
+            raw_confidence=conf,
+            calibrated_confidence=cal_conf,
+            evidence=[
+                EvidenceRef(
+                    "gnn_inference",
+                    task_id,
+                    {
+                        "nodes": n,
+                        "checkpoint_sha256": self.checkpoint_sha256,
+                        "active_parameters": self._active_parameters(),
+                    },
+                )
+            ],
+            latency_ms=(time.perf_counter() - t0) * 1000.0,
+            metadata={
+                "modality": "graph",
+                "device": str(device),
+                "active_parameters": self._active_parameters(),
+                "checkpoint_sha256": self.checkpoint_sha256,
+            },
+        )
+
+    def answer(self, task_id: str, prompt: str) -> ExpertResult:
+        started = time.perf_counter()
+        kind, payload = _parse_modality_payload(prompt, "graph")
+        if kind == "not_applicable":
+            return _not_applicable_result(
+                task_id, self.expert_id, self.model_version, payload, started
+            )
+        if kind == "error":
+            return _error_result(
+                task_id, self.expert_id, self.model_version, payload, started,
+                active_parameters=self._active_parameters(),
+            )
+        if self.model is None:
+            return _not_applicable_result(
+                task_id, self.expert_id, self.model_version, "gnn-v2 checkpoint not loaded", started
+            )
+        if "features" not in payload or "adjacency" not in payload:
+            return _error_result(
+                task_id,
+                self.expert_id,
+                self.model_version,
+                "graph payload requires 'features' and 'adjacency'",
+                started,
+                active_parameters=self._active_parameters(),
+            )
+        return self.predict(
+            task_id,
+            payload["features"],
+            payload["adjacency"],
+            target_node=payload.get("target_node"),
+            started=started,
+        )
+
+
+class VisionExpert:
+    """SHA-256-verified scratch ConvStemViT ExpertAdapter (P20-v2)."""
+
+    expert_id = "vision-v2"
+    model_version = "vision-v2"
+
+    def __init__(
+        self,
+        *,
+        model: Any = None,
+        image_size: int = 28,
+        class_names: tuple[str, ...] | list[str] | None = None,
+        checkpoint_sha256: str | None = None,
+        calibrator: dict[str, Any] | None = None,
+    ) -> None:
+        from hai.data.pipeline import FASHION_MNIST_CLASSES
+
+        self.model = model
+        self.image_size = image_size
+        self.class_names = tuple(class_names or FASHION_MNIST_CLASSES)
+        self.checkpoint_sha256 = checkpoint_sha256
+        self.calibrator = calibrator
+
+    @classmethod
+    def from_checkpoint(
+        cls, checkpoint_path: Path, calibrator_path: Path | None = None
+    ) -> VisionExpert:
+        import torch
+
+        from hai.common.checkpoints import verify_and_load_checkpoint
+        from hai.data.pipeline import sha256_file
+        from hai.models.vision import ConvStemViT
+
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        ckpt = verify_and_load_checkpoint(checkpoint_path, map_location=device)
+        cfg = ckpt["config"]
+        model = ConvStemViT(cfg).to(device)
+        model.load_state_dict(ckpt["state_dict"])
+        model.eval()
+        return cls(
+            model=model,
+            image_size=int(cfg["image_size"]),
+            checkpoint_sha256=sha256_file(checkpoint_path),
+            calibrator=_load_optional_calibrator(calibrator_path),
+        )
+
+    def _active_parameters(self) -> int:
+        return int(self.model.parameter_count()) if self.model is not None else 0
+
+    def predict(self, task_id: str, image: Any, *, started: float | None = None) -> ExpertResult:
+        t0 = started if started is not None else time.perf_counter()
+        if self.model is None:
+            return _not_applicable_result(
+                task_id, self.expert_id, self.model_version, "vision-v2 checkpoint not loaded", t0
+            )
+        import torch
+
+        try:
+            normed = _normalize_image_array(np.asarray(image, dtype=np.float32), self.image_size)
+        except (TypeError, ValueError) as exc:
+            return _error_result(
+                task_id, self.expert_id, self.model_version, str(exc), t0,
+                active_parameters=self._active_parameters(),
+            )
+        device = next(self.model.parameters()).device
+        tensor = torch.from_numpy(normed).unsqueeze(0).unsqueeze(0).to(device)
+        with torch.no_grad():
+            probs = torch.softmax(self.model(tensor), dim=-1)[0]
+        conf = float(probs.max().cpu())
+        pred_id = int(probs.argmax().cpu())
+        ans = self.class_names[pred_id] if pred_id < len(self.class_names) else str(pred_id)
+        cal_conf = _apply_optional_calibrator(self.calibrator, conf)
+        return ExpertResult(
+            schema_version="1.0",
+            task_id=task_id,
+            expert_id=self.expert_id,
+            model_version=self.model_version,
+            answer=ans,
+            raw_score=conf,
+            raw_confidence=conf,
+            calibrated_confidence=cal_conf,
+            evidence=[
+                EvidenceRef(
+                    "vision_classification",
+                    task_id,
+                    {
+                        "pred_id": pred_id,
+                        "checkpoint_sha256": self.checkpoint_sha256,
+                        "active_parameters": self._active_parameters(),
+                    },
+                )
+            ],
+            latency_ms=(time.perf_counter() - t0) * 1000.0,
+            metadata={
+                "modality": "vision",
+                "device": str(device),
+                "active_parameters": self._active_parameters(),
+                "checkpoint_sha256": self.checkpoint_sha256,
+            },
+        )
+
+    def answer(self, task_id: str, prompt: str) -> ExpertResult:
+        started = time.perf_counter()
+        kind, payload = _parse_modality_payload(prompt, "vision")
+        if kind == "not_applicable":
+            return _not_applicable_result(
+                task_id, self.expert_id, self.model_version, payload, started
+            )
+        if kind == "error":
+            return _error_result(
+                task_id, self.expert_id, self.model_version, payload, started,
+                active_parameters=self._active_parameters(),
+            )
+        if self.model is None:
+            return _not_applicable_result(
+                task_id,
+                self.expert_id,
+                self.model_version,
+                "vision-v2 checkpoint not loaded",
+                started,
+            )
+        if "image" not in payload:
+            return _error_result(
+                task_id,
+                self.expert_id,
+                self.model_version,
+                "vision payload requires 'image'",
+                started,
+                active_parameters=self._active_parameters(),
+            )
+        return self.predict(task_id, payload["image"], started=started)
+
+
+class VisualReasoningExpert:
+    """SHA-256-verified spatial VQA fusion ExpertAdapter (P22-v2)."""
+
+    expert_id = "visual-fusion-v2"
+
+    def __init__(
+        self,
+        *,
+        model: Any = None,
+        tokenizer: Any = None,
+        pad_id: int = 0,
+        max_text_tokens: int = 32,
+        scene_size: int = 56,
+        variant: str = "projection",
+        checkpoint_sha256: str | None = None,
+        calibrator: dict[str, Any] | None = None,
+    ) -> None:
+        self.model = model
+        self.tokenizer = tokenizer
+        self.pad_id = pad_id
+        self.max_text_tokens = max_text_tokens
+        self.scene_size = scene_size
+        self.model_version = f"visual-fusion-v2-{variant}"
+        self.checkpoint_sha256 = checkpoint_sha256
+        self.calibrator = calibrator
+
+    @classmethod
+    def from_checkpoint(
+        cls,
+        checkpoint_path: Path,
+        *,
+        root: Path | None = None,
+        calibrator_path: Path | None = None,
+    ) -> VisualReasoningExpert:
+        import torch
+
+        from hai.common.checkpoints import verify_and_load_checkpoint
+        from hai.data.pipeline import sha256_file
+        from hai.models.fusion import FusionModelV2
+
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        ckpt = verify_and_load_checkpoint(checkpoint_path, map_location=device)
+        cfg = ckpt["config"]
+        variant = str(ckpt.get("variant", "projection"))
+        vocab_size = int(ckpt["vocab_size"])
+        pad_id = int(ckpt.get("pad_id", 0))
+        tokenizer, _ = _resolve_bpe_assets(root)
+        if int(tokenizer.get_vocab_size()) != vocab_size:
+            from hai.decoding.pda import build_fallback_bpe_assets
+
+            fb_tok, _ = build_fallback_bpe_assets()
+            if int(fb_tok.get_vocab_size()) == vocab_size:
+                tokenizer = fb_tok
+        model = FusionModelV2(cfg, vocab_size, variant, pad_id=pad_id).to(device)
+        model.load_state_dict(ckpt["state_dict"])
+        model.eval()
+        return cls(
+            model=model,
+            tokenizer=tokenizer,
+            pad_id=pad_id,
+            max_text_tokens=int(cfg.get("max_text_tokens", 32)),
+            scene_size=int(cfg.get("scene_size", 56)),
+            variant=variant,
+            checkpoint_sha256=sha256_file(checkpoint_path),
+            calibrator=_load_optional_calibrator(calibrator_path),
+        )
+
+    def _active_parameters(self) -> int:
+        return int(self.model.parameter_count()) if self.model is not None else 0
+
+    def predict(
+        self, task_id: str, image: Any, question: str, *, started: float | None = None
+    ) -> ExpertResult:
+        t0 = started if started is not None else time.perf_counter()
+        if self.model is None or self.tokenizer is None:
+            return _not_applicable_result(
+                task_id,
+                self.expert_id,
+                self.model_version,
+                "visual-fusion-v2 checkpoint not loaded",
+                t0,
+            )
+        import torch
+
+        from hai.models.fusion import VQA_V2_ANSWERS
+
+        if not isinstance(question, str) or not question.strip():
+            return _error_result(
+                task_id,
+                self.expert_id,
+                self.model_version,
+                "visual_qa payload requires non-empty 'question'",
+                t0,
+                active_parameters=self._active_parameters(),
+            )
+        try:
+            normed = _normalize_image_array(np.asarray(image, dtype=np.float32), self.scene_size)
+        except (TypeError, ValueError) as exc:
+            return _error_result(
+                task_id, self.expert_id, self.model_version, str(exc), t0,
+                active_parameters=self._active_parameters(),
+            )
+
+        device = next(self.model.parameters()).device
+        img_t = torch.from_numpy(normed).unsqueeze(0).unsqueeze(0).to(device)
+        enc = self.tokenizer.encode(question).ids[: self.max_text_tokens] or [self.pad_id]
+        tok_t = torch.full((1, self.max_text_tokens), self.pad_id, dtype=torch.long, device=device)
+        mask_t = torch.zeros((1, self.max_text_tokens), dtype=torch.bool, device=device)
+        tok_t[0, : len(enc)] = torch.tensor(enc, dtype=torch.long, device=device)
+        mask_t[0, : len(enc)] = True
+        with torch.no_grad():
+            probs = torch.softmax(self.model(img_t, tok_t, mask_t), dim=-1)[0]
+        conf = float(probs.max().cpu())
+        pred_id = int(probs.argmax().cpu())
+        ans = VQA_V2_ANSWERS[pred_id]
+        cal_conf = _apply_optional_calibrator(self.calibrator, conf)
+        return ExpertResult(
+            schema_version="1.0",
+            task_id=task_id,
+            expert_id=self.expert_id,
+            model_version=self.model_version,
+            answer=ans,
+            raw_score=conf,
+            raw_confidence=conf,
+            calibrated_confidence=cal_conf,
+            evidence=[
+                EvidenceRef(
+                    "visual_qa_inference",
+                    task_id,
+                    {
+                        "pred_id": pred_id,
+                        "checkpoint_sha256": self.checkpoint_sha256,
+                        "active_parameters": self._active_parameters(),
+                    },
+                )
+            ],
+            latency_ms=(time.perf_counter() - t0) * 1000.0,
+            metadata={
+                "modality": "visual_qa",
+                "device": str(device),
+                "active_parameters": self._active_parameters(),
+                "checkpoint_sha256": self.checkpoint_sha256,
+            },
+        )
+
+    def answer(self, task_id: str, prompt: str) -> ExpertResult:
+        started = time.perf_counter()
+        kind, payload = _parse_modality_payload(prompt, "visual_qa")
+        if kind == "not_applicable":
+            return _not_applicable_result(
+                task_id, self.expert_id, self.model_version, payload, started
+            )
+        if kind == "error":
+            return _error_result(
+                task_id, self.expert_id, self.model_version, payload, started,
+                active_parameters=self._active_parameters(),
+            )
+        if self.model is None:
+            return _not_applicable_result(
+                task_id,
+                self.expert_id,
+                self.model_version,
+                "visual-fusion-v2 checkpoint not loaded",
+                started,
+            )
+        if "image" not in payload or "question" not in payload:
+            return _error_result(
+                task_id,
+                self.expert_id,
+                self.model_version,
+                "visual_qa payload requires 'image' and 'question'",
+                started,
+                active_parameters=self._active_parameters(),
+            )
+        return self.predict(task_id, payload["image"], payload["question"], started=started)
+
+
+class AudioExpert:
+    """SHA-256-verified Log-Mel AudioConformerTiny ExpertAdapter (P23-v2)."""
+
+    expert_id = "audio-v2"
+    model_version = "audio-v2"
+
+    def __init__(
+        self,
+        *,
+        model: Any = None,
+        checkpoint_sha256: str | None = None,
+        calibrator: dict[str, Any] | None = None,
+    ) -> None:
+        self.model = model
+        self.checkpoint_sha256 = checkpoint_sha256
+        self.calibrator = calibrator
+
+    @classmethod
+    def from_checkpoint(
+        cls, checkpoint_path: Path, calibrator_path: Path | None = None
+    ) -> AudioExpert:
+        import torch
+
+        from hai.common.checkpoints import verify_and_load_checkpoint
+        from hai.data.pipeline import sha256_file
+        from hai.models.audio import AudioConformerTiny
+
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        ckpt = verify_and_load_checkpoint(checkpoint_path, map_location=device)
+        model = AudioConformerTiny(ckpt["config"]).to(device)
+        model.load_state_dict(ckpt["state_dict"])
+        model.eval()
+        return cls(
+            model=model,
+            checkpoint_sha256=sha256_file(checkpoint_path),
+            calibrator=_load_optional_calibrator(calibrator_path),
+        )
+
+    def _active_parameters(self) -> int:
+        return int(self.model.parameter_count()) if self.model is not None else 0
+
+    def predict(self, task_id: str, waveform: Any, *, started: float | None = None) -> ExpertResult:
+        t0 = started if started is not None else time.perf_counter()
+        if self.model is None:
+            return _not_applicable_result(
+                task_id, self.expert_id, self.model_version, "audio-v2 checkpoint not loaded", t0
+            )
+        import torch
+
+        try:
+            wav = np.asarray(waveform, dtype=np.float32)
+        except (TypeError, ValueError) as exc:
+            return _error_result(
+                task_id, self.expert_id, self.model_version, str(exc), t0,
+                active_parameters=self._active_parameters(),
+            )
+        if wav.ndim != 1 or wav.shape[0] < 16 or not np.isfinite(wav).all():
+            return _error_result(
+                task_id,
+                self.expert_id,
+                self.model_version,
+                f"expected finite 1D waveform (len >= 16), got shape={wav.shape}",
+                t0,
+                active_parameters=self._active_parameters(),
+            )
+        device = next(self.model.parameters()).device
+        wt = torch.from_numpy(wav).unsqueeze(0).to(device)
+        lt = torch.tensor([len(wav)], dtype=torch.long, device=device)
+        with torch.no_grad():
+            probs = torch.softmax(self.model(wt, lt), dim=-1)[0]
+        conf = float(probs.max().cpu())
+        pred_digit = int(probs.argmax().cpu())
+        cal_conf = _apply_optional_calibrator(self.calibrator, conf)
+        return ExpertResult(
+            schema_version="1.0",
+            task_id=task_id,
+            expert_id=self.expert_id,
+            model_version=self.model_version,
+            answer=str(pred_digit),
+            raw_score=conf,
+            raw_confidence=conf,
+            calibrated_confidence=cal_conf,
+            evidence=[
+                EvidenceRef(
+                    "audio_digit_classification",
+                    task_id,
+                    {
+                        "samples": len(wav),
+                        "checkpoint_sha256": self.checkpoint_sha256,
+                        "active_parameters": self._active_parameters(),
+                    },
+                )
+            ],
+            latency_ms=(time.perf_counter() - t0) * 1000.0,
+            metadata={
+                "modality": "audio",
+                "device": str(device),
+                "active_parameters": self._active_parameters(),
+                "checkpoint_sha256": self.checkpoint_sha256,
+            },
+        )
+
+    def answer(self, task_id: str, prompt: str) -> ExpertResult:
+        started = time.perf_counter()
+        kind, payload = _parse_modality_payload(prompt, "audio")
+        if kind == "not_applicable":
+            return _not_applicable_result(
+                task_id, self.expert_id, self.model_version, payload, started
+            )
+        if kind == "error":
+            return _error_result(
+                task_id, self.expert_id, self.model_version, payload, started,
+                active_parameters=self._active_parameters(),
+            )
+        if self.model is None:
+            return _not_applicable_result(
+                task_id,
+                self.expert_id,
+                self.model_version,
+                "audio-v2 checkpoint not loaded",
+                started,
+            )
+        if "waveform" not in payload:
+            return _error_result(
+                task_id,
+                self.expert_id,
+                self.model_version,
+                "audio payload requires 'waveform'",
+                started,
+                active_parameters=self._active_parameters(),
+            )
+        return self.predict(task_id, payload["waveform"], started=started)
+
+
+class SpeechASRExpert:
+    """SHA-256-verified variable-length CTCAudioASR ExpertAdapter (P24-v2)."""
+
+    expert_id = "speech-asr-v2"
+    model_version = "speech-asr-v2"
+
+    def __init__(self, *, model: Any = None, checkpoint_sha256: str | None = None) -> None:
+        self.model = model
+        self.checkpoint_sha256 = checkpoint_sha256
+
+    @classmethod
+    def from_checkpoint(cls, checkpoint_path: Path) -> SpeechASRExpert:
+        import torch
+
+        from hai.common.checkpoints import verify_and_load_checkpoint
+        from hai.data.pipeline import sha256_file
+        from hai.models.speech import CTCAudioASR
+
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        ckpt = verify_and_load_checkpoint(checkpoint_path, map_location=device)
+        model = CTCAudioASR(ckpt["config"]).to(device)
+        model.load_state_dict(ckpt["state_dict"])
+        model.eval()
+        return cls(model=model, checkpoint_sha256=sha256_file(checkpoint_path))
+
+    def _active_parameters(self) -> int:
+        return int(self.model.parameter_count()) if self.model is not None else 0
+
+    def predict(self, task_id: str, waveform: Any, *, started: float | None = None) -> ExpertResult:
+        t0 = started if started is not None else time.perf_counter()
+        if self.model is None:
+            return _not_applicable_result(
+                task_id,
+                self.expert_id,
+                self.model_version,
+                "speech-asr-v2 checkpoint not loaded",
+                t0,
+            )
+        import torch
+
+        from hai.models.speech import greedy_ctc_decode
+
+        try:
+            wav = np.asarray(waveform, dtype=np.float32)
+        except (TypeError, ValueError) as exc:
+            return _error_result(
+                task_id, self.expert_id, self.model_version, str(exc), t0,
+                active_parameters=self._active_parameters(),
+            )
+        if wav.ndim != 1 or wav.shape[0] < 16 or not np.isfinite(wav).all():
+            return _error_result(
+                task_id,
+                self.expert_id,
+                self.model_version,
+                f"expected finite 1D waveform (len >= 16), got shape={wav.shape}",
+                t0,
+                active_parameters=self._active_parameters(),
+            )
+        device = next(self.model.parameters()).device
+        wt = torch.from_numpy(wav).unsqueeze(0).to(device)
+        lt = torch.tensor([len(wav)], dtype=torch.long, device=device)
+        with torch.no_grad():
+            log_probs, out_lengths = self.model(wt, lt)
+            transcript = greedy_ctc_decode(log_probs, out_lengths)[0]
+            valid_frames = int(out_lengths[0].cpu())
+            frame_probs = torch.exp(log_probs[0, :valid_frames]).max(dim=-1).values
+            conf = float(frame_probs.mean().cpu()) if valid_frames > 0 else 0.0
+        return ExpertResult(
+            schema_version="1.0",
+            task_id=task_id,
+            expert_id=self.expert_id,
+            model_version=self.model_version,
+            answer=transcript,
+            raw_score=conf,
+            raw_confidence=conf,
+            evidence=[
+                EvidenceRef(
+                    "ctc_asr_decode",
+                    task_id,
+                    {
+                        "samples": len(wav),
+                        "frames": valid_frames,
+                        "checkpoint_sha256": self.checkpoint_sha256,
+                        "active_parameters": self._active_parameters(),
+                    },
+                )
+            ],
+            latency_ms=(time.perf_counter() - t0) * 1000.0,
+            metadata={
+                "modality": "speech_asr",
+                "device": str(device),
+                "active_parameters": self._active_parameters(),
+                "checkpoint_sha256": self.checkpoint_sha256,
+            },
+        )
+
+    def answer(self, task_id: str, prompt: str) -> ExpertResult:
+        started = time.perf_counter()
+        kind, payload = _parse_modality_payload(prompt, "speech_asr")
+        if kind == "not_applicable":
+            return _not_applicable_result(
+                task_id, self.expert_id, self.model_version, payload, started
+            )
+        if kind == "error":
+            return _error_result(
+                task_id, self.expert_id, self.model_version, payload, started,
+                active_parameters=self._active_parameters(),
+            )
+        if self.model is None:
+            return _not_applicable_result(
+                task_id,
+                self.expert_id,
+                self.model_version,
+                "speech-asr-v2 checkpoint not loaded",
+                started,
+            )
+        if "waveform" not in payload:
+            return _error_result(
+                task_id,
+                self.expert_id,
+                self.model_version,
+                "speech_asr payload requires 'waveform'",
+                started,
+                active_parameters=self._active_parameters(),
+            )
+        return self.predict(task_id, payload["waveform"], started=started)
+
+
+def _pick_retained_fusion_dir(root: Path) -> Path | None:
+    base = root / "artifacts" / "multimodal" / "fusion-v2"
+    candidates: list[tuple[float, Path]] = []
+    for variant in ("cross-attention", "projection"):
+        vdir = base / variant
+        ckpt = vdir / "checkpoint.pt"
+        if not ckpt.is_file():
+            continue
+        acc = -1.0
+        meta_path = vdir / "metadata.json"
+        if meta_path.is_file():
+            try:
+                meta_obj = json.loads(meta_path.read_text(encoding="utf-8"))
+                acc = float(meta_obj.get("validation_accuracy", -1.0))
+            except (json.JSONDecodeError, TypeError, ValueError):
+                acc = -1.0
+        # Slight tie-breaker preference for simpler projection if validation accuracy ties
+        score = acc + (1e-6 if variant == "projection" else 0.0)
+        candidates.append((score, vdir))
+    if not candidates:
+        return None
+    candidates.sort(key=lambda item: item[0], reverse=True)
+    return candidates[0][1]
+
+
+def stage3_experts(
+    root: Path | None = None,
+    *,
+    require_real_checkpoints: bool = False,
+) -> dict[str, ExpertAdapter]:
+    """Build Stage 3 graph/vision/multimodal/audio/ASR ExpertAdapters via SHA-256 checkpoints."""
+    base = root or Path.cwd()
+    gnn_ckpt = base / "artifacts/gnn/gnn-v2/model.pt"
+    gnn_cal = base / "artifacts/gnn/gnn-v2/calibrator.json"
+    vis_ckpt = base / "artifacts/vision/vision-v2/checkpoint.pt"
+    vis_cal = base / "artifacts/vision/vision-v2/calibrator.json"
+    fus_dir = _pick_retained_fusion_dir(base)
+    aud_ckpt = base / "artifacts/audio/audio-v2/checkpoint.pt"
+    aud_cal = base / "artifacts/audio/audio-v2/calibrator.json"
+    asr_ckpt = base / "artifacts/audio/audio-v2/asr/checkpoint.pt"
+
+    pool: dict[str, ExpertAdapter] = {
+        "gnn-v2": (
+            GraphNeuralExpert.from_checkpoint(gnn_ckpt, gnn_cal)
+            if gnn_ckpt.is_file()
+            else GraphNeuralExpert()
+        ),
+        "vision-v2": (
+            VisionExpert.from_checkpoint(vis_ckpt, vis_cal)
+            if vis_ckpt.is_file()
+            else VisionExpert()
+        ),
+        "visual-fusion-v2": (
+            VisualReasoningExpert.from_checkpoint(
+                fus_dir / "checkpoint.pt",
+                root=base,
+                calibrator_path=fus_dir / "calibrator.json",
+            )
+            if fus_dir is not None
+            else VisualReasoningExpert()
+        ),
+        "audio-v2": (
+            AudioExpert.from_checkpoint(aud_ckpt, aud_cal)
+            if aud_ckpt.is_file()
+            else AudioExpert()
+        ),
+        "speech-asr-v2": (
+            SpeechASRExpert.from_checkpoint(asr_ckpt)
+            if asr_ckpt.is_file()
+            else SpeechASRExpert()
+        ),
+    }
+
+    if require_real_checkpoints:
+        missing = [
+            eid for eid, adapter in pool.items() if getattr(adapter, "model", None) is None
+        ]
+        if missing:
+            raise ValueError(
+                f"require_real_checkpoints=True missing Stage 3 checkpoints: {missing}"
+            )
+    return pool

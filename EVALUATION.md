@@ -13,7 +13,7 @@
 - **Language modeling:** Full-split cross-entropy loss, perplexity, paired token-error complementarity, throughput (`tok/s`), and peak VRAM.
 - **Calibration:** Held-out `ECE`, `Brier` score, and reliability per specialist (`calibrators_by_expert`) measured on `validation_eval` strictly disjoint from `validation_cal`.
 - **Retrieval (`P15`):** Recall@K, MRR, nDCG comparing random, lexical, dense, and hybrid.
-- **Graph / Vision / Audio (`P18`, `P20`–`P24`):** Non-trivial task metrics vs empirical majority-class and algorithmic baselines (pending Stage 3 remediation).
+- **Graph / Vision / Audio (`P18-v2`, `P20-v2`–`P24-v2`):** Inductive multi-graph (`relational-graphs-v2`), `fashion-mnist-v1`, `visual-objective-v2`, and speaker-disjoint `fsdd-v1` metrics evaluated on `VALIDATION` and frozen `TEST` against empirical linear-probe, unimodal, majority, and random baselines (`ADR-0007`, `passed`).
 - **Orchestration (`P14`):** Task accuracy (with bootstrap 95% CIs across multiple seeds), coverage, selective accuracy, abstention rate, calls/request, active parameters/request, median and p95 latency, `ECE`, and `Brier`.
 
 ## Always report

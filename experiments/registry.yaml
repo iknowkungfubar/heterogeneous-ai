@@ -813,3 +813,207 @@ experiments:
     ablation_sha256: 5446b8ca9292946b3233761429061b6fcc5158c95d11a1da0f746c6a9f6004a9
   conclusion: 'M2-v3 (P14) frozen as a verified positive result: heterogeneous-core achieved 96.88% frozen TEST accuracy (558/576; 97.04% selective accuracy; ECE 0.0233) at 1.222 calls/req and 11.30M active params, beating symbolic-only (66.67%) and all standalone experts (9.38%–31.77%) while matching all-experts (96.88%) at 4.91x fewer calls and 8.88x fewer active parameters.'
   next_action: 'Remediate remaining P18 and P20-P24 smoke benchmarks under ADR-0005 before unlocking P25.'
+- id: P18-GNN-V2
+  date: '2026-12-05'
+  hypothesis: 'A scratch 3-layer residual RelationalGNN outperforms empirical FeatureOnlyMLPV2, TopologyOnlyGNN, majority, and random baselines on inductive multi-graph 1- and 2-hop cross-attribute tasks with non-overlapping 95% CIs.'
+  git_commit: PENDING
+  main_commit: PENDING
+  parent_experiment: P18-GNN-20260914
+  dataset: configs/models/gnn-v2.yaml
+  dataset_hash: 0ab1e618a8ad65c77b3c0c47f23007121ea34f53f48c9f4666bf6a9449f82913
+  tokenizer_hash: null
+  model_config: configs/models/gnn-v2.yaml
+  training_config: configs/models/gnn-v2.yaml
+  seed: 1337
+  status: passed
+  metrics:
+    parameter_count: 51524
+    seeds: [1337, 2027, 31415]
+    train_graphs: 512
+    validation_graphs: 128
+    test_graphs: 128
+    test_nodes: 2546
+    gnn_validation_accuracy: 0.564708973853633
+    gnn_test_accuracy: 0.5600942655145326
+    gnn_test_95ci: [0.5457826405656913, 0.573306936576652]
+    mlp_test_accuracy: 0.43126472898664575
+    mlp_test_95ci: [0.4164764658450925, 0.4436401297862176]
+    topology_test_accuracy: 0.2619795758051846
+    majority_test_accuracy: 0.2619795758051846
+    random_test_accuracy: 0.2439120188531029
+    calibrated_test_ece: 0.0314312747606929
+    calibrated_test_brier: 0.23465962873563573
+    retained: true
+    checkpoint_sha256: 426448bb81cb266c16425022a7a357076aa4f5407cec1bcc1a443307c15c7cd4
+    calibrator_sha256: 94ade9aa170fd12eedec0aec1e7a7959f55541f315a6fa8e9dd7a32518eafd2d
+  conclusion: 'RelationalGNN beat FeatureOnlyMLPV2 by +12.88 pp on frozen inductive TEST with non-overlapping 95% CIs and calibrated ECE 0.0314; P18 remediated cleanly.'
+  next_action: 'Expose GraphNeuralExpert via stage3_experts for P25 multimodal routing.'
+- id: P20-VISION-V2
+  date: '2026-12-05'
+  hypothesis: 'A scratch ConvStemViT (< 2M params) trained on fashion-mnist-v1 beats empirical LinearPixelProbe, majority, and random baselines and achieves >= 85% frozen TEST accuracy with held-out calibration.'
+  git_commit: PENDING
+  main_commit: PENDING
+  parent_experiment: P20-VISION-20260914
+  dataset: data/manifests/fashion-mnist-v1.yaml
+  dataset_hash: 2338fd57e26b3a7f74b6f33433368880ff836f216198c656667d1d2c391bcec5
+  tokenizer_hash: null
+  model_config: configs/models/vision-v2.yaml
+  training_config: configs/models/vision-v2.yaml
+  seed: 1337
+  status: passed
+  metrics:
+    parameter_count: 589802
+    probe_parameter_count: 7850
+    train_samples: 54000
+    validation_samples: 6000
+    test_samples: 10000
+    validation_accuracy: 0.9096666666666666
+    test_accuracy: 0.902
+    linear_probe_test_accuracy: 0.8397
+    majority_test_accuracy: 0.10000000149011612
+    random_test_accuracy: 0.09989999979734421
+    calibrated_test_ece: 0.009876955954862416
+    calibrated_test_brier: 0.0639005260100354
+    train_images_per_second: 4284.765585972179
+    peak_memory_bytes: 682276864
+    checkpoint_sha256: eef117a99c4e37b6dd6f8e8503202be8bec88f57b892161febd94c246eb204c8
+    probe_sha256: 70011cafcdb57642ef286aef46f3cc1a51bbbbba35b7a83302b70126ffb87b3c
+    calibrator_sha256: 256967f1450c331b0d8ed7798ab44de399d9be9638c0a9d4192cc87ac08d4987
+  conclusion: 'ConvStemViT achieved 90.20% frozen TEST accuracy (+6.23 pp over LinearPixelProbe 83.97%, ECE 0.0099) on MIT fashion-mnist-v1; P20 remediated cleanly.'
+  next_action: 'Proceed to P21-v2 scene-instance image-text alignment.'
+- id: P21-IMAGE-TEXT-V2
+  date: '2026-12-05'
+  hypothesis: 'A scratch ConvStemViT + bpe-8192-v1 Transformer dual encoder beats empirical random ranking on collision-free exact scene-instance bidirectional retrieval over >= 1,000 held-out 2x2 scenes.'
+  git_commit: PENDING
+  main_commit: PENDING
+  parent_experiment: P21-IMAGE-TEXT-20260914
+  dataset: data/manifests/fashion-mnist-v1.yaml
+  dataset_hash: 70be51d122bd581ceca6a6ebd289e06568c1bcfc03058672de103e36a7f0c281
+  tokenizer_hash: 5186f3747fbd6f944ad4e62b09a624c6f2019734260057e348dcdf096da9d4d2
+  model_config: configs/models/multimodal-v2.yaml
+  training_config: configs/models/multimodal-v2.yaml
+  seed: 1337
+  status: passed
+  metrics:
+    parameter_count: 1831105
+    train_pairs: 12000
+    validation_pairs: 1024
+    test_pairs: 1024
+    unique_scenes_ratio: 1.0
+    test_i2t_recall_at_1: 0.326171875
+    test_i2t_recall_at_5: 0.7158203125
+    test_i2t_recall_at_10: 0.80859375
+    test_i2t_mrr: 0.49372097849845886
+    test_t2i_recall_at_1: 0.33203125
+    test_t2i_recall_at_5: 0.6962890625
+    test_t2i_recall_at_10: 0.8271484375
+    test_t2i_mrr: 0.49612051248550415
+    random_recall_at_1: 0.0009765625
+    random_mrr: 0.007875696755945683
+    peak_memory_bytes: 654836736
+    checkpoint_sha256: 22f004df2809ab1724a7ad66b1b1d787129c998870823de027889fc07071f0dc
+  conclusion: 'Scratch dual encoder achieved > 330x empirical random R@1 (32.62% / 33.20% vs 0.10%) and ~63x random MRR on 1,024 collision-free frozen TEST scenes; P21 remediated cleanly.'
+  next_action: 'Proceed to P22-v2 balanced visual fusion VQA.'
+- id: P22-VISUAL-FUSION-V2
+  date: '2026-12-05'
+  hypothesis: 'Cross-modal fusion beats empirically trained image-only and text-only baselines on balanced 16-class visual-objective-v2 VQA, retaining projection unless cross-attention improves accuracy.'
+  git_commit: PENDING
+  main_commit: PENDING
+  parent_experiment: P22-VISUAL-OBJECTIVE-20260914
+  dataset: data/manifests/fashion-mnist-v1.yaml
+  dataset_hash: b7a1c9dd127bd7cf3534d7738fb945258bc1ade9b811f25d8dd3ae34f0ebc291
+  tokenizer_hash: 5186f3747fbd6f944ad4e62b09a624c6f2019734260057e348dcdf096da9d4d2
+  model_config: configs/models/fusion-v2.yaml
+  training_config: configs/models/fusion-v2.yaml
+  seed: 1337
+  status: passed
+  metrics:
+    train_records: 18000
+    validation_records: 2400
+    test_records: 2400
+    retained_variant: projection
+    projection_parameters: 1916752
+    cross_attention_parameters: 2182224
+    projection_test_accuracy: 0.40125
+    projection_test_95ci: [0.38125, 0.42042708333333334]
+    cross_attention_test_accuracy: 0.2866666666666667
+    text_only_test_accuracy: 0.29
+    text_only_test_95ci: [0.27248958333333334, 0.3075]
+    image_only_test_accuracy: 0.19541666666666666
+    majority_test_accuracy: 0.16666666666666666
+    random_test_accuracy: 0.06833333333333333
+    non_overlapping_95ci_vs_unimodal: true
+    calibrated_test_ece: 0.02387892172361415
+    calibrated_test_brier: 0.20600205346108863
+    checkpoint_sha256: c9adc970262cf94480a2642ef081b87e4757a31e765c9e85955c02169a3fdc62
+    calibrator_sha256: bceba4cb4a42a7fa4470a674d0c31848bc7f2d20efced2166273f046872153a5
+  conclusion: 'Retained projection fusion (40.13%) beat empirically trained text-only (29.00%) and image-only (19.54%) baselines by +11.13 pp on frozen TEST with non-overlapping 95% CIs, while cross-attention added cost without gain; P22 remediated cleanly.'
+  next_action: 'Proceed to P23-v2 speaker-disjoint log-Mel audio classification.'
+- id: P23-AUDIO-V2
+  date: '2026-12-05'
+  hypothesis: 'A scratch LogMelFrontend + AudioConformerTiny (< 2M params) generalizes to unseen speakers on fsdd-v1 and beats empirical LinearAudioProbe, majority, and random baselines.'
+  git_commit: PENDING
+  main_commit: PENDING
+  parent_experiment: P23-AUDIO-20260914
+  dataset: data/manifests/fsdd-v1.yaml
+  dataset_hash: f218522c5d45d14def4c40847b7f723cd95b3780bb0101aded713001abd52749
+  tokenizer_hash: null
+  model_config: configs/models/audio-v2.yaml
+  training_config: configs/models/audio-v2.yaml
+  seed: 1337
+  status: passed
+  metrics:
+    parameter_count: 803946
+    probe_parameter_count: 810
+    train_samples: 2000
+    validation_samples: 500
+    test_samples: 500
+    source_overlap_with_train: false
+    validation_accuracy: 0.718
+    test_accuracy: 0.84
+    linear_probe_test_accuracy: 0.682
+    majority_test_accuracy: 0.10000000149011612
+    random_test_accuracy: 0.09799999743700027
+    calibrated_test_ece: 0.07163493265993265
+    calibrated_test_brier: 0.11008146128973517
+    peak_memory_bytes: 518123520
+    checkpoint_sha256: b4f3392c9a4802d6b96ddfa45e019832ea7b28b9eba57f218ed9d2e6c707b978
+    probe_sha256: 409a7bcfc79dfe947cb6837e4133ea32376c082883a3a136a95bede26419a673
+    calibrator_sha256: 8f7e197e7aee6f2e92c39f47057be8670a0749dcabb3eec1b842c4d605d06638
+  conclusion: 'AudioConformerTiny reached 84.00% on unseen speaker yweweler (+15.80 pp over LinearAudioProbe 68.20%, ECE 0.0716, zero speaker overlap); P23 remediated cleanly.'
+  next_action: 'Proceed to P24-v2 variable-length CTC ASR and utterance alignment.'
+- id: P24-SPEECH-CTC-V2
+  date: '2026-12-05'
+  hypothesis: 'Scratch CTCAudioASR and SpeechTextAlignmentV2 beat empirical majority/blank/random baselines on variable-length 2-5 digit utterances from unseen speakers.'
+  git_commit: PENDING
+  main_commit: PENDING
+  parent_experiment: P24-AUDIO-TEXT-20260914
+  dataset: data/manifests/fsdd-v1.yaml
+  dataset_hash: 4d075b72a2dc49477206a2da15d58c0675656745b015ba601b4de0a3986e2f93
+  tokenizer_hash: 5186f3747fbd6f944ad4e62b09a624c6f2019734260057e348dcdf096da9d4d2
+  model_config: configs/models/audio-v2.yaml
+  training_config: configs/models/audio-v2.yaml
+  seed: 1337
+  status: passed
+  metrics:
+    asr_parameter_count: 802924
+    alignment_parameter_count: 1934177
+    train_utterances: 1200
+    validation_utterances: 256
+    test_utterances: 256
+    source_overlap_with_train: false
+    asr_validation_wer: 0.29417989417989415
+    asr_test_wer: 0.23799359658484526
+    asr_test_cer: 0.14647713226205192
+    asr_test_exact_sequence_accuracy: 0.40625
+    majority_test_wer: 0.8826040554962646
+    blank_test_wer: 1.0
+    alignment_test_a2t_recall_at_1: 0.3125
+    alignment_test_a2t_mrr: 0.45496857166290283
+    alignment_test_t2a_recall_at_1: 0.44140625
+    alignment_test_t2a_mrr: 0.6076501607894897
+    alignment_random_mrr: 0.02012696862220764
+    asr_checkpoint_sha256: 586ca31fdef259b61a46fe75bcdf2d7839a7afb8ffb07773d5ed6690d480e6e6
+    alignment_checkpoint_sha256: 8d1cd19d37519b880bb3f29dbcdf2e5d0ac7f2b128871e580ef6eff918ac5b57
+  conclusion: 'CTCAudioASR reached 23.80% WER / 14.65% CER / 40.63% exact sequence accuracy (vs 88.26% majority WER) and utterance alignment beat random MRR by 22x-30x on unseen speaker yweweler; P24 remediated and P25 unlocked.'
+  next_action: 'Unlock P25 (Unified multimodal router and expert orchestration) under ADR-0007.'

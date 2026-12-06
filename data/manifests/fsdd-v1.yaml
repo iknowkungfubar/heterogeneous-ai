@@ -1,0 +1,66 @@
+dataset_id: fsdd-v1
+purpose: speaker-disjoint scratch audio classification, utterance alignment, and CTC
+  ASR
+source: Jakobovski/free-spoken-digit-dataset
+source_revision: d6938f9bf1545aa66d8489fc9f1385a7abd64282
+source_artifact: https://codeload.github.com/Jakobovski/free-spoken-digit-dataset/tar.gz/d6938f9bf1545aa66d8489fc9f1385a7abd64282
+license: CC-BY-SA-4.0
+license_source: https://github.com/Jakobovski/free-spoken-digit-dataset/blob/d6938f9bf1545aa66d8489fc9f1385a7abd64282/README.md
+retrieved_at_utc: '2026-12-06T01:12:04+00:00'
+split_seed: 1337
+sample_rate: 8000
+speakers:
+  train:
+  - george
+  - jackson
+  - lucas
+  - theo
+  validation:
+  - nicolas
+  test:
+  - yweweler
+raw:
+  path: data/raw/fsdd-v1/fsdd-d6938f9bf154.tar.gz
+  sha256: 426362f2cf804e6a82c3e0d7db3827d3ef8547be66f104bf152b73b35a9453be
+  bytes: 15602091
+processed:
+  train:
+    path: data/processed/fsdd-v1/train.npz
+    sha256: 9b720110e76fadfcaf77eb3e42573562c0b56d92934595444c3156e3eb856384
+    records: 2000
+    speakers:
+    - george
+    - jackson
+    - lucas
+    - theo
+  validation:
+    path: data/processed/fsdd-v1/validation.npz
+    sha256: 8e5a4784154136a24db73b845468db8a4ef7e15497a230e0cc057b583d424612
+    records: 500
+    speakers:
+    - nicolas
+  validation_cal:
+    path: data/processed/fsdd-v1/validation_cal.npz
+    sha256: d5d6598d45a330b02320f613beb803083b74ba63b010b3965b4a43f79d8fa494
+    records: 250
+    speakers:
+    - nicolas
+  validation_eval:
+    path: data/processed/fsdd-v1/validation_eval.npz
+    sha256: b5c2f64874d2a9c9611d7545b494a7529bdbb778094fb602f9d4f98f296325fe
+    records: 250
+    speakers:
+    - nicolas
+  test:
+    path: data/processed/fsdd-v1/test.npz
+    sha256: f4b6ae8e025818f7a3b0a25d9e051e0dd9946e2fd990add51deddb5c0f78aa94
+    records: 500
+    speakers:
+    - yweweler
+source_overlap_with_train: false
+split_counts:
+  train: 2000
+  validation: 500
+  validation_cal: 250
+  validation_eval: 250
+  test: 500

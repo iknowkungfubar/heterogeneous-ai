@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed — Ready for Maintainer Authorization at Stage 3 Kickoff. Extends [ADR-0003](ADR-0003-evaluation-before-multimodality.md) and [ADR-0005](ADR-0005-core-remediation-and-hybrid-architecture.md) to define the exact scientific, dataset, baseline, and `ExpertAdapter` acceptance criteria required to promote the six remaining `passed-smoke-only` milestones (`P18`, `P20`, `P21`, `P22`, `P23`, `P24`) prior to unlocking `P25` (`Unified multimodal router and expert orchestration`).
+Accepted — Implemented (`2026-12-05`). Extends [ADR-0003](ADR-0003-evaluation-before-multimodality.md) and [ADR-0005](ADR-0005-core-remediation-and-hybrid-architecture.md) to define the exact scientific, dataset, baseline, and `ExpertAdapter` acceptance criteria required to promote the six remaining `passed-smoke-only` milestones (`P18`, `P20`, `P21`, `P22`, `P23`, `P24`) prior to unlocking `P25` (`Unified multimodal router and expert orchestration`).
 
 ## Context
 

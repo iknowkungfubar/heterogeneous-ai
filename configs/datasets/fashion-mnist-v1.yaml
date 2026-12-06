@@ -1,0 +1,9 @@
+id: fashion-mnist-v1
+purpose: standalone scratch vision, scene alignment, and visual reasoning evaluation
+source: zalandoresearch/fashion-mnist
+source_revision: b2617bb6d3ffa2e429640350f613e3291e10b141
+license: MIT
+license_source: https://github.com/zalandoresearch/fashion-mnist/blob/b2617bb6d3ffa2e429640350f613e3291e10b141/LICENSE
+split_seed: 1337
+validation_size: 6000
+manifest: data/manifests/fashion-mnist-v1.yaml

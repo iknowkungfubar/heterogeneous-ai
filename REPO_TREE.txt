@@ -62,6 +62,8 @@
     - core.yaml
   + datasets
     - babylm-strict-small.yaml
+    - fashion-mnist-v1.yaml
+    - fsdd-v1.yaml
     - tinystories-smoke.yaml
   + environments
     - rocm.yaml
@@ -70,18 +72,23 @@
   + experiments
     - TFRM-0001.yaml
   + models
+    - audio-v2.yaml
     - audio.yaml
     - embedding.yaml
+    - fusion-v2.yaml
     - fusion.yaml
+    - gnn-v2.yaml
     - gnn.yaml
     - gru.yaml
     - hybrid-8-1.yaml
     - mamba2-ssd.yaml
+    - multimodal-v2.yaml
     - multimodal.yaml
     - ssm.yaml
     - transformer-baseline.yaml
     - transformer-mla.yaml
     - transformer-smoke.yaml
+    - vision-v2.yaml
     - vision.yaml
     - world.yaml
   + routing
@@ -102,6 +109,8 @@
     - core-objective-v1.yaml
     - core-objective-v2.yaml
     - core-objective-v3.yaml
+    - fashion-mnist-v1.yaml
+    - fsdd-v1.yaml
     - tinystories-smoke.yaml
   + multimodal
     - .gitkeep
@@ -114,6 +123,8 @@
   + dataset-cards
     - .gitkeep
     - TEMPLATE.md
+    - fashion-mnist-v1.md
+    - fsdd-v1.md
     - procedural-shapes-v1.md
     - procedural-tones-speech-pairs-v1.md
     - procedural-tones-v1.md
@@ -153,23 +164,34 @@
     - P16-memory-stores-2026-09-14.md
     - P17-knowledge-graph-2026-09-14.md
     - P18-gnn-specialist-2026-09-14.md
+    - P18-v2-inductive-gnn-2026-12-05.md
     - P19-mamba-state-space-2026-09-14.md
     - P19-v2-mamba2-ssd-and-hybrid-core-2026-12-04.md
+    - P20-v2-vision-fashion-mnist-2026-12-05.md
     - P20-vision-specialist-2026-09-14.md
     - P21-image-text-alignment-2026-09-14.md
+    - P21-v2-image-text-alignment-2026-12-05.md
     - P22-multimodal-fusion-2026-09-14.md
+    - P22-v2-visual-fusion-vqa-2026-12-05.md
     - P23-audio-specialist-2026-09-14.md
+    - P23-v2-audio-fsdd-2026-12-05.md
     - P24-audio-text-speech-2026-09-14.md
+    - P24-v2-speech-ctc-alignment-2026-12-05.md
     - TEMPLATE.md
   + model-cards
     - .gitkeep
     - TEMPLATE.md
+    - audio-v2.md
+    - gnn-v2.md
     - gru-sequence-v1.md
     - hybrid-8-1-v2.md
     - hybrid-formalizer-v3.md
     - mamba2-ssd-v2.md
+    - speech-ctc-v2.md
     - transformer-baseline-v1.md
     - transformer-mla-v2.md
+    - vision-v2.md
+    - visual-fusion-v2.md
   + phase-plans
     - INDEX.md
     - P00-repository-bootstrap.md

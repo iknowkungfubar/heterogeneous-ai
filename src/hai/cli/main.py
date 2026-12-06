@@ -376,7 +376,7 @@ def main() -> int:
     graph_baseline = compare_sub.add_parser(
         "graph-baseline", help="compare graph baseline with a named model"
     )
-    graph_baseline.add_argument("model", choices=("gnn-v1",))
+    graph_baseline.add_argument("model", choices=("gnn-v1", "gnn-v2"))
     graph_baseline.add_argument("--config", type=Path, default=Path("configs/models/gnn.yaml"))
     graph_baseline.add_argument("--split", choices=("validation", "test"), default="validation")
     mamba = sub.add_parser("mamba", help="check and benchmark the state-space specialist")
@@ -428,6 +428,7 @@ def main() -> int:
     alignment_evaluate.add_argument(
         "--directions", default="image-to-text,text-to-image"
     )
+    alignment_evaluate.add_argument("--split", choices=("validation", "test"), default="validation")
     fusion_train = multimodal_sub.add_parser(
         "train-fusion", help="train a visual reasoning fusion variant"
     )
@@ -442,12 +443,17 @@ def main() -> int:
         "--config", type=Path, default=Path("configs/models/fusion.yaml")
     )
     fusion_evaluate = multimodal_sub.add_parser(
-        "evaluate", help="evaluate visual-objective-v1 fusion ablation"
+        "evaluate", help="evaluate visual-objective fusion ablation"
     )
-    fusion_evaluate.add_argument("--suite", default="visual-objective-v1")
+    fusion_evaluate.add_argument(
+        "--suite",
+        choices=("visual-objective-v1", "visual-objective-v2"),
+        default="visual-objective-v1",
+    )
     fusion_evaluate.add_argument(
         "--config", type=Path, default=Path("configs/models/fusion.yaml")
     )
+    fusion_evaluate.add_argument("--split", choices=("validation", "test"), default="validation")
     audio = sub.add_parser("audio", help="train and evaluate a scratch audio specialist")
     audio_sub = audio.add_subparsers(dest="audio_command", required=True)
     audio_data = audio_sub.add_parser("data-verify", help="verify procedural waveform provenance")
@@ -476,6 +482,9 @@ def main() -> int:
     audio_alignment_evaluate.add_argument(
         "--config", type=Path, default=Path("configs/models/audio.yaml")
     )
+    audio_alignment_evaluate.add_argument(
+        "--split", choices=("validation", "test"), default="validation"
+    )
     audio_asr_train = audio_sub.add_parser("train-asr", help="train scratch audio recognition")
     audio_asr_train.add_argument("--config", type=Path, default=Path("configs/models/audio.yaml"))
     audio_asr_evaluate = audio_sub.add_parser("evaluate-asr", help="evaluate ASR WER")
@@ -483,6 +492,9 @@ def main() -> int:
         "--config", type=Path, default=Path("configs/models/audio.yaml")
     )
     audio_asr_evaluate.add_argument("--metric", choices=("wer",), default="wer")
+    audio_asr_evaluate.add_argument(
+        "--split", choices=("validation", "test"), default="validation"
+    )
     args = parser.parse_args()
     if args.command == "env-check":
         return env_check()
@@ -588,7 +600,7 @@ def main() -> int:
         if args.compare_command != "graph-baseline":
             return 2
         try:
-            if args.model != "gnn-v1":
+            if args.model not in {"gnn-v1", "gnn-v2"}:
                 return 2
             result = compare_gnn(args.config, Path.cwd(), args.split)
             result["tracking"] = log_cli_run(
@@ -626,7 +638,7 @@ def main() -> int:
     if args.command == "vision":
         try:
             if args.vision_command == "data-verify":
-                result = data_verify(args.config)
+                result = data_verify(args.config, Path.cwd())
             elif args.vision_command == "train":
                 result = train_vision(args.config, Path.cwd())
             elif args.vision_command == "evaluate":
@@ -648,24 +660,30 @@ def main() -> int:
             if args.multimodal_command == "train-image-text-alignment":
                 result = train_alignment(args.config, Path.cwd())
             elif args.multimodal_command == "data-verify":
-                result = multimodal_data_verify(args.config)
+                result = multimodal_data_verify(args.config, Path.cwd())
             elif args.multimodal_command == "evaluate-retrieval":
-                result = evaluate_alignment(args.config, Path.cwd(), args.directions)
+                result = evaluate_alignment(args.config, Path.cwd(), args.directions, args.split)
             elif args.multimodal_command == "train-fusion":
                 result = train_fusion(args.config, Path.cwd(), args.variant)
             elif args.multimodal_command == "fusion-data-verify":
-                result = fusion_data_verify(args.config)
+                result = fusion_data_verify(args.config, Path.cwd())
             elif args.multimodal_command == "evaluate":
-                result = evaluate_fusion(args.config, Path.cwd(), args.suite)
+                result = evaluate_fusion(args.config, Path.cwd(), args.suite, args.split)
             else:
                 return 2
+            mm_phase = (
+                "P22"
+                if args.multimodal_command in {"train-fusion", "fusion-data-verify", "evaluate"}
+                else "P21"
+            )
             result["tracking"] = log_cli_run(
                 f"multimodal-{args.multimodal_command}",
                 result,
-                tags={"phase": "P21", "command": f"multimodal-{args.multimodal_command}"},
+                tags={"phase": mm_phase, "command": f"multimodal-{args.multimodal_command}"},
                 params={
                     "directions": getattr(args, "directions", "none"),
                     "variant": getattr(args, "variant", "none"),
+                    "split": getattr(args, "split", "none"),
                 },
             )
             print(json.dumps(result, indent=2, sort_keys=True))
@@ -675,27 +693,39 @@ def main() -> int:
     if args.command == "audio":
         try:
             if args.audio_command == "data-verify":
-                result = audio_data_verify(args.config)
+                result = audio_data_verify(args.config, Path.cwd())
             elif args.audio_command == "train":
                 result = train_audio(args.config, Path.cwd())
             elif args.audio_command == "evaluate":
                 result = evaluate_audio(args.config, Path.cwd(), args.split)
             elif args.audio_command == "speech-data-verify":
-                result = speech_data_verify(args.config)
+                result = speech_data_verify(args.config, Path.cwd())
             elif args.audio_command == "train-alignment":
                 result = train_speech_alignment(args.config, Path.cwd())
             elif args.audio_command == "evaluate-alignment":
-                result = evaluate_speech_alignment(args.config, Path.cwd())
+                result = evaluate_speech_alignment(args.config, Path.cwd(), args.split)
             elif args.audio_command == "train-asr":
                 result = train_asr(args.config, Path.cwd())
             elif args.audio_command == "evaluate-asr":
-                result = evaluate_asr(args.config, Path.cwd())
+                result = evaluate_asr(args.config, Path.cwd(), args.split)
             else:
                 return 2
+            aud_phase = (
+                "P24"
+                if args.audio_command
+                in {
+                    "speech-data-verify",
+                    "train-alignment",
+                    "evaluate-alignment",
+                    "train-asr",
+                    "evaluate-asr",
+                }
+                else "P23"
+            )
             result["tracking"] = log_cli_run(
                 f"audio-{args.audio_command}",
                 result,
-                tags={"phase": "P23", "command": f"audio-{args.audio_command}"},
+                tags={"phase": aud_phase, "command": f"audio-{args.audio_command}"},
                 params={"split": getattr(args, "split", "none")},
             )
             print(json.dumps(result, indent=2, sort_keys=True))

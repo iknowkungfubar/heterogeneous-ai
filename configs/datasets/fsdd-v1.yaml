@@ -1,0 +1,13 @@
+id: fsdd-v1
+purpose: speaker-disjoint scratch audio classification, utterance alignment, and CTC ASR
+source: Jakobovski/free-spoken-digit-dataset
+source_revision: d6938f9bf1545aa66d8489fc9f1385a7abd64282
+license: CC-BY-SA-4.0
+license_source: https://github.com/Jakobovski/free-spoken-digit-dataset/blob/d6938f9bf1545aa66d8489fc9f1385a7abd64282/README.md
+split_seed: 1337
+sample_rate: 8000
+speakers:
+  train: [george, jackson, lucas, theo]
+  validation: [nicolas]
+  test: [yweweler]
+manifest: data/manifests/fsdd-v1.yaml

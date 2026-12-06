@@ -27,6 +27,8 @@ Tracked manifests currently in Git:
 - [`data/manifests/core-objective-v1.yaml`](data/manifests/core-objective-v1.yaml) (legacy M2-v1, `84` records/split)
 - [`data/manifests/core-objective-v2.yaml`](data/manifests/core-objective-v2.yaml) (M2-v2, `144` records/split)
 - [`data/manifests/core-objective-v3.yaml`](data/manifests/core-objective-v3.yaml) (M2-v3, `2,304` `TRAIN` / `576` `VALIDATION` / `576` `TEST`, `TRAIN`-only `formal_target`)
+- [`data/manifests/fashion-mnist-v1.yaml`](data/manifests/fashion-mnist-v1.yaml) (`zalandoresearch/fashion-mnist` @ `b2617bb6d3ffa2e429640350f613e3291e10b141`, `MIT`, `54,000` `TRAIN` / `6,000` `VALIDATION` [`3,000`/`3,000` `cal`/`eval`] / `10,000` `TEST`)
+- [`data/manifests/fsdd-v1.yaml`](data/manifests/fsdd-v1.yaml) (`Jakobovski/free-spoken-digit-dataset` `v1.0.10` @ `d6938f9bf1545aa66d8489fc9f1385a7abd64282`, `CC-BY-SA-4.0`, speaker-disjoint `2,000` `TRAIN` / `500` `VALIDATION` [`250`/`250` `cal`/`eval`] / `500` `TEST`)
 
 ## Manifest schema
 

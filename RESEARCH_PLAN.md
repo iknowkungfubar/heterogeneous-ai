@@ -16,12 +16,18 @@ A heterogeneous specialist system combining diverse scratch-trained neural archi
 - **Standalone Specialists:** `neuro-symbolic` `9.38%` (`84.38%` on `word_problems`), `transformer-mla` `15.97%`, `wtable-lm` `20.83%` (`87.50%` `story_comprehension`, `100%` `language_classification`), `mamba2-ssd` `29.86%`, `hybrid-8-1` `31.77%`, `symbolic-only` `66.67%`.
 - **`heterogeneous-core`:** **`96.88%`** (`558/576`, `95%` CI `[0.9549, 0.9826]`, `99.83%` coverage, `97.04%` selective accuracy, `ECE = 0.0233`, `Brier = 0.0239`), matching `all-experts` (`96.88%`) with **`4.91x` fewer expert calls** (`1.222` vs `6.000`), **`8.88x` fewer active parameters** (`11.30M` vs `100.30M`), and **`252x` lower median latency**.
 
-## Active Stage 3 & Future Research Questions (`P18`, `P20`–`P35`)
+## Stage 3 Remediation Summary (`P18-v2`, `P20-v2`–`P24-v2`, `ADR-0007`)
 
-Before unlocking `P25` (unified multimodal router), `ADR-0005` requires remediating all remaining `passed-smoke-only` milestones:
-- **Graph (`P18`):** Does a scratch GNN add measurable accuracy on correlated/non-trivial graph benchmarks beyond deterministic graph algorithms and simple MLP baselines?
-- **Perception & Multimodality (`P20`–`P24`):** Do scratch vision, image-text alignment, multimodal fusion, audio, and speech specialists beat strong unimodal/empirical baselines on real non-trivial held-out tasks?
-- **Unified Orchestration, World Model, Planning, RL, & Lifecycle (`P25`–`P35`):** Does multimodal routing scale cost savings across perception + text + symbolic tasks? How do world-model rollout horizon error, constrained RL routing, continual-learning regression guards, and `v4` full-deduplication reliability benchmarks perform end-to-end?
+All six previously `passed-smoke-only` Stage 3 phases cleared their held-out `TEST` gates against empirical baselines, unlocking `P25`:
+- **Graph (`P18-v2`):** Scratch 3-layer `RelationalGNN` (`51,524` params) reached `56.01%` (`95%` CI `[0.5458, 0.5733]`) on `128` inductive `TEST` graphs, beating `FeatureOnlyMLPV2` (`43.13%` `[0.4165, 0.4436]`), `TopologyOnlyGNN` (`26.20%`), `majority` (`26.20%`), and `random` (`24.39%`) with non-overlapping 95% CIs (`ECE = 0.0314`).
+- **Vision (`P20-v2`):** Scratch `ConvStemViT` (`589,802` params) reached `90.20%` on `10,000` frozen `fashion-mnist-v1` `TEST` images (`ECE = 0.0099`), beating `LinearPixelProbe` (`83.97%`) by `+6.23 pp`.
+- **Image-Text Alignment (`P21-v2`):** Scratch dual encoder (`1,831,105` params) reached `I2T R@1 = 32.62%` (`MRR = 0.4937`) and `T2I R@1 = 33.20%` (`MRR = 0.4961`) vs random `R@1 = 0.10%` (`MRR = 0.0079`) on `1,024` unique frozen `TEST` scenes.
+- **Visual Fusion (`P22-v2`):** Retained `projection` fusion (`40.13%` `[0.3813, 0.4204]`) beat empirically trained `text-only` (`29.00%` `[0.2725, 0.3075]`), `cross-attention` (`28.67%`), `image-only` (`19.54%`), `majority` (`16.67%`), and `random` (`6.83%`) on `2,400` balanced `visual-objective-v2` `TEST` tasks.
+- **Audio & Speech (`P23-v2`–`P24-v2`):** Scratch `AudioConformerTiny` (`803,946` params) reached `84.00%` on unseen speaker `yweweler` (`+15.80 pp` over `LinearAudioProbe` `68.20%`, `ECE = 0.0716`); scratch `CTCAudioASR` (`802,924` params) reached `23.80%` `WER` (`14.65%` `CER`, `40.63%` exact sequence match vs `88.26%` majority `WER`), and `SpeechTextAlignmentV2` beat random `MRR` by `22x–30x` across `256` unique utterances.
+
+## Active Stage 4+ Research Questions (`P25`–`P35`)
+
+- **Unified Orchestration, World Model, Planning, RL, & Lifecycle (`P25`–`P35`):** Does multimodal routing scale cost savings across perception + graph + text + symbolic tasks? How do world-model rollout horizon error, constrained RL routing, continual-learning regression guards, and `v4` full-deduplication reliability benchmarks perform end-to-end?
 
 ## Scientific rules
 

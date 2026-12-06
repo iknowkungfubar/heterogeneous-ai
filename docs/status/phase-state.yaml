@@ -1,8 +1,6 @@
 project: heterogeneous-ai
-current_phase: P18
-status: remediating
-remediation_adr: docs/decisions/ADR-0007-stage-3-graph-and-multimodal-remediation.md
-remediation_plan: docs/phase-plans/STAGE-3-REMEDIATION-PLAN.md
+current_phase: P25
+status: active
 phases:
   P00:
     name: Repository bootstrap
@@ -169,12 +167,14 @@ phases:
     notes: 'Deterministic SQLite graph operations, trust-filtered traversal, provenance round trips, fixture import, duplicate idempotency, and explicit conflicts passed.'
   P18:
     name: Graph neural-network specialist
-    status: passed-smoke-only
+    status: passed
     depends_on:
     - P17
     evidence:
     - docs/experiment-reports/P18-gnn-specialist-2026-09-14.md
-    notes: 'Reclassified under ADR-0005: smoke-only synthetic graph benchmark with uncorrelated Gaussian node features (0.50 random accuracy); preserved as negative baseline pending real graph tasks.'
+    - docs/experiment-reports/P18-v2-inductive-gnn-2026-12-05.md
+    - docs/model-cards/gnn-v2.md
+    notes: 'Remediated under ADR-0007: scratch 3-layer RelationalGNN (51,524 params) reached 56.01% (95% CI [0.5458, 0.5733]) on 128 inductive TEST graphs across seeds [1337, 2027, 31415], beating FeatureOnlyMLPV2 (43.13% [0.4165, 0.4436]), TopologyOnlyGNN (26.20%), majority (26.20%), and random (24.39%) with non-overlapping 95% CIs and calibrated ECE 0.0314.'
   P19:
     name: Mamba/state-space compatibility and specialist
     status: passed
@@ -188,51 +188,62 @@ phases:
     notes: 'Remediated under ADR-0005: pure-PyTorch ROCm Mamba-2 SSD (33.66M, MSSD-0001) trained stably in bf16 on AMD RX 7900 GRE without CUDA extensions (full val ppl 21.04 vs GRU-0001 412.45 and TMLA-0001 33.26); Hybrid 8:1 + FactorEngram + wtable-lm (HYBR-0001, 34.37M) reached ppl 19.60.'
   P20:
     name: Vision specialist from scratch
-    status: passed-smoke-only
+    status: passed
     depends_on:
     - P19
     evidence:
     - docs/experiment-reports/P20-vision-specialist-2026-09-14.md
-    notes: 'Reclassified under ADR-0005: procedural shapes smoke check only; real vision evaluation deferred until M2 remediation completes.'
+    - docs/experiment-reports/P20-v2-vision-fashion-mnist-2026-12-05.md
+    - docs/dataset-cards/fashion-mnist-v1.md
+    - docs/model-cards/vision-v2.md
+    notes: 'Remediated under ADR-0007: scratch ConvStemViT (589,802 params) trained on MIT fashion-mnist-v1 achieved 90.20% on 10,000 frozen TEST images (90.97% VALIDATION), beating empirical LinearPixelProbe (83.97%) by +6.23 pp with temperature-calibrated ECE 0.0099.'
   P21:
     name: Image-text representation alignment
-    status: passed-smoke-only
+    status: passed
     depends_on:
     - P20
     evidence:
     - docs/experiment-reports/P21-image-text-alignment-2026-09-14.md
-    notes: 'Reclassified under ADR-0005: 4-caption procedural shapes smoke check only.'
+    - docs/experiment-reports/P21-v2-image-text-alignment-2026-12-05.md
+    notes: 'Remediated under ADR-0007: scratch ConvStemViT + bpe-8192-v1 dual encoder (1,831,105 params) achieved I2T R@1=32.62%/MRR=0.4937 and T2I R@1=33.20%/MRR=0.4961 vs empirical random R@1=0.10%/MRR=0.0079 on 1,024 collision-free frozen TEST 2x2 scenes.'
   P22:
     name: Multimodal fusion and visual reasoning
-    status: passed-smoke-only
+    status: passed
     depends_on:
     - P21
     evidence:
     - docs/experiment-reports/P22-multimodal-fusion-2026-09-14.md
-    notes: 'Reclassified under ADR-0005: 75% accuracy on a 75%-False dataset equals majority-class guessing (unimodal baseline was hardcoded to 0.5); smoke-only.'
+    - docs/experiment-reports/P22-v2-visual-fusion-vqa-2026-12-05.md
+    - docs/model-cards/visual-fusion-v2.md
+    notes: 'Remediated under ADR-0007: on balanced 16-class visual-objective-v2 (2,400 frozen TEST), retained projection fusion (40.13% [0.3813, 0.4204]) beat empirically trained text-only (29.00% [0.2725, 0.3075]), cross-attention (28.67%), image-only (19.54%), majority (16.67%), and random (6.83%) with non-overlapping 95% CIs and ECE 0.0239.'
   P23:
     name: Audio specialist from scratch
-    status: passed-smoke-only
+    status: passed
     depends_on:
     - P22
     evidence:
     - docs/experiment-reports/P23-audio-specialist-2026-09-14.md
-    notes: 'Reclassified under ADR-0005: procedural 4-tone sine waveform smoke check only.'
+    - docs/experiment-reports/P23-v2-audio-fsdd-2026-12-05.md
+    - docs/dataset-cards/fsdd-v1.md
+    - docs/model-cards/audio-v2.md
+    notes: 'Remediated under ADR-0007: scratch LogMelFrontend + AudioConformerTiny (803,946 params) achieved 84.00% on unseen speaker yweweler (frozen TEST, source_overlap_with_train=false), beating LinearAudioProbe (68.20%) by +15.80 pp with isotonic ECE 0.0716.'
   P24:
     name: Audio-text alignment and speech
-    status: passed-smoke-only
+    status: passed
     depends_on:
     - P23
     evidence:
     - docs/experiment-reports/P24-audio-text-speech-2026-09-14.md
-    notes: 'Reclassified under ADR-0005: 4-class sine-tone classification smoke check only, not open-vocabulary ASR.'
+    - docs/experiment-reports/P24-v2-speech-ctc-alignment-2026-12-05.md
+    - docs/model-cards/speech-ctc-v2.md
+    notes: 'Remediated under ADR-0007: scratch CTCAudioASR (802,924 params) reached 23.80% WER / 14.65% CER / 40.63% exact sequence accuracy vs 88.26% majority WER on unseen speaker yweweler, and SpeechTextAlignmentV2 beat random MRR by 22x-30x across 256 unique utterances.'
   P25:
     name: Unified multimodal router and expert orchestration
-    status: blocked
+    status: ready
     depends_on:
     - P24
     evidence: []
-    notes: 'Blocked under ADR-0003, ADR-0005, and ADR-0007 pending Stage 3 remediation of passed-smoke-only phases (P18, P20-P24).'
+    notes: 'Unlocked after all six Stage 3 remediations (P18, P20-P24) passed under ADR-0007 with SHA-256-verified stage3_experts adapters.'
   P26:
     name: World model
     status: blocked
