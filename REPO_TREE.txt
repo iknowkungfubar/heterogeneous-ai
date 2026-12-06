@@ -141,6 +141,7 @@
     - ADR-0006-stage-2b-neuro-symbolic-and-calibration-remediation.md
     - ADR-0007-stage-3-graph-and-multimodal-remediation.md
     - ADR-0008-unified-multimodal-routing-and-orchestration.md
+    - ADR-0009-world-model-and-horizon-rollouts.md
   + experiment-reports
     - .gitkeep
     - P00-repository-bootstrap-2026-09-13.md
@@ -227,6 +228,7 @@
     - P24-audio-text-alignment-and-speech.md
     - P25-IMPLEMENTATION-PLAN.md
     - P25-unified-multimodal-router-and-expert-orchestration.md
+    - P26-IMPLEMENTATION-PLAN.md
     - P26-world-model.md
     - P27-planning-and-counterfactual-reasoning.md
     - P28-compute-aware-reinforcement-learning-orchestration.md
