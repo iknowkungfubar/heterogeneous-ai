@@ -103,6 +103,7 @@ b07113df48d63c5c2f6c06ab1fa14b57de6ac313d02e38e9dbd42597e162e283  docs/decisions
 828a1eb0d8a7d34b95442826156663388895e858990602c88949599e44d82a4b  docs/decisions/ADR-0007-stage-3-graph-and-multimodal-remediation.md
 f5945e65f351db78c16526ca674adcec640a8e8c0af64a99a33b1ec03351eb0f  docs/decisions/ADR-0008-unified-multimodal-routing-and-orchestration.md
 a6c92006c3b64be56be8a925c490ce5ed00367e29bad55a6a21052070d26d481  docs/decisions/ADR-0009-world-model-and-horizon-rollouts.md
+53827a1697199300bdeddb9ae05c57dacbd5796387da658c20f8f7cdd54e2aa0  docs/decisions/ADR-0010-planning-and-counterfactual-reasoning.md
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs/experiment-reports/.gitkeep
 a882d0c12e89f56514c688ad84946fbe539922fe16cae3cf49cef2d3fe9dc297  docs/experiment-reports/P00-repository-bootstrap-2026-09-13.md
 07765b2218a60cd086a7079096c092fdeaa4d0874263302e836b6301fd822a80  docs/experiment-reports/P01-host-preflight-2026-09-13.md
@@ -160,7 +161,7 @@ b1b2bca12b0987cb7ed11edcff2d29a7b6770add57577b8e33b2208790d77c98  docs/model-car
 141b0f090f8140e2a16c8222c7ae52cd28eed7188307490621f6d76e3c399b22  docs/model-cards/vision-v2.md
 ed80d3caa4243b5f06dcc490ba57c6ded57efd4693ca9301eecdfdd3597912ef  docs/model-cards/visual-fusion-v2.md
 5825a2e6925424c1404f085a61e74cf6ff9279dab972a84524d6948509e05b61  docs/model-cards/world-model-v1.md
-79e290d0f1c18c68f643f88c48a45029fd6330f1fd1aaa2a79937eb7653908fd  docs/phase-plans/INDEX.md
+49076aaec820e17a47e6f80f7dc2ba76ebd0096a591c9f94a4ec83d737cc51ff  docs/phase-plans/INDEX.md
 784e44a4f8d13db68b72c9d3777ed1654776c79bab93a3bb800c5c73ff0c2278  docs/phase-plans/P00-repository-bootstrap.md
 0e3c425b2fdc75e355a6ad93ffe980aba8419cf04b81e1119021488dcd60e06f  docs/phase-plans/P01-host-gpu-docker-and-rocm-environment.md
 b2ea69f92ad915e7b0d066f15d84e7d39ef911e316e80d52db9832a7e38ebc14  docs/phase-plans/P02-pytorch-fundamentals-and-gpu-training-smoke-tests.md
@@ -190,6 +191,7 @@ ec83f8212307bb562ef64ac3301f8693fa53d7acc6e9c0c189e19884f4822569  docs/phase-pla
 2c79ebbd2ee17aa46b404b2e36b038523712a6d925c8db18dbf264805b563ae0  docs/phase-plans/P25-unified-multimodal-router-and-expert-orchestration.md
 ed64e8a559b6e8fb7105ff2a4fd89551ca05a79251d86385469dd61926560d24  docs/phase-plans/P26-IMPLEMENTATION-PLAN.md
 ad76edf0a0cb0f1357bca7ff964ca8292090faacd7f0059b59819747e92dd115  docs/phase-plans/P26-world-model.md
+49dba84bc0da74c7750db0f76054db5d1095b2b97e7fdaf9cc12289f707a04be  docs/phase-plans/P27-IMPLEMENTATION-PLAN.md
 101892bebde2a0cf0a010f8c1da1018d22ce2b81cc45387ccc18225e82f7eada  docs/phase-plans/P27-planning-and-counterfactual-reasoning.md
 2c19024a5599e5d19a97ce60083563b00184a3865135a0626f4c1dfbd1f075cc  docs/phase-plans/P28-compute-aware-reinforcement-learning-orchestration.md
 1898c1dfd9cd9b613b9570693a0662dea4ca93401e530f713e338b0f52fbb14c  docs/phase-plans/P29-continual-learning-and-regression-protection.md
