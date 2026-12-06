@@ -816,8 +816,8 @@ experiments:
 - id: P18-GNN-V2
   date: '2026-12-05'
   hypothesis: 'A scratch 3-layer residual RelationalGNN outperforms empirical FeatureOnlyMLPV2, TopologyOnlyGNN, majority, and random baselines on inductive multi-graph 1- and 2-hop cross-attribute tasks with non-overlapping 95% CIs.'
-  git_commit: PENDING
-  main_commit: PENDING
+  git_commit: c731ada
+  main_commit: c731ada
   parent_experiment: P18-GNN-20260914
   dataset: configs/models/gnn-v2.yaml
   dataset_hash: 0ab1e618a8ad65c77b3c0c47f23007121ea34f53f48c9f4666bf6a9449f82913
@@ -851,8 +851,8 @@ experiments:
 - id: P20-VISION-V2
   date: '2026-12-05'
   hypothesis: 'A scratch ConvStemViT (< 2M params) trained on fashion-mnist-v1 beats empirical LinearPixelProbe, majority, and random baselines and achieves >= 85% frozen TEST accuracy with held-out calibration.'
-  git_commit: PENDING
-  main_commit: PENDING
+  git_commit: c731ada
+  main_commit: c731ada
   parent_experiment: P20-VISION-20260914
   dataset: data/manifests/fashion-mnist-v1.yaml
   dataset_hash: 2338fd57e26b3a7f74b6f33433368880ff836f216198c656667d1d2c391bcec5
@@ -884,8 +884,8 @@ experiments:
 - id: P21-IMAGE-TEXT-V2
   date: '2026-12-05'
   hypothesis: 'A scratch ConvStemViT + bpe-8192-v1 Transformer dual encoder beats empirical random ranking on collision-free exact scene-instance bidirectional retrieval over >= 1,000 held-out 2x2 scenes.'
-  git_commit: PENDING
-  main_commit: PENDING
+  git_commit: c731ada
+  main_commit: c731ada
   parent_experiment: P21-IMAGE-TEXT-20260914
   dataset: data/manifests/fashion-mnist-v1.yaml
   dataset_hash: 70be51d122bd581ceca6a6ebd289e06568c1bcfc03058672de103e36a7f0c281
@@ -917,8 +917,8 @@ experiments:
 - id: P22-VISUAL-FUSION-V2
   date: '2026-12-05'
   hypothesis: 'Cross-modal fusion beats empirically trained image-only and text-only baselines on balanced 16-class visual-objective-v2 VQA, retaining projection unless cross-attention improves accuracy.'
-  git_commit: PENDING
-  main_commit: PENDING
+  git_commit: c731ada
+  main_commit: c731ada
   parent_experiment: P22-VISUAL-OBJECTIVE-20260914
   dataset: data/manifests/fashion-mnist-v1.yaml
   dataset_hash: b7a1c9dd127bd7cf3534d7738fb945258bc1ade9b811f25d8dd3ae34f0ebc291
@@ -952,8 +952,8 @@ experiments:
 - id: P23-AUDIO-V2
   date: '2026-12-05'
   hypothesis: 'A scratch LogMelFrontend + AudioConformerTiny (< 2M params) generalizes to unseen speakers on fsdd-v1 and beats empirical LinearAudioProbe, majority, and random baselines.'
-  git_commit: PENDING
-  main_commit: PENDING
+  git_commit: c731ada
+  main_commit: c731ada
   parent_experiment: P23-AUDIO-20260914
   dataset: data/manifests/fsdd-v1.yaml
   dataset_hash: f218522c5d45d14def4c40847b7f723cd95b3780bb0101aded713001abd52749
@@ -985,8 +985,8 @@ experiments:
 - id: P24-SPEECH-CTC-V2
   date: '2026-12-05'
   hypothesis: 'Scratch CTCAudioASR and SpeechTextAlignmentV2 beat empirical majority/blank/random baselines on variable-length 2-5 digit utterances from unseen speakers.'
-  git_commit: PENDING
-  main_commit: PENDING
+  git_commit: c731ada
+  main_commit: c731ada
   parent_experiment: P24-AUDIO-TEXT-20260914
   dataset: data/manifests/fsdd-v1.yaml
   dataset_hash: 4d075b72a2dc49477206a2da15d58c0675656745b015ba601b4de0a3986e2f93
