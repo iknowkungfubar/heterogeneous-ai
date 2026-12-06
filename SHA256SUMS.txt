@@ -140,7 +140,7 @@ e577a0fc1491102183858e80cb4e7644b80a8e30725ecb92aa5a0214dc4e19dc  docs/experimen
 115525e24f221315bd49d956e482d7a8370c45f8b9ce47fbef529e43c4da637a  docs/experiment-reports/P23-v2-audio-fsdd-2026-12-05.md
 3bf4b3d7aa30d5b499e2eae37ccf7b0ae5945ba06a208693bd63a0c4f08ff245  docs/experiment-reports/P24-audio-text-speech-2026-09-14.md
 5ec3b1552b5ae5011445cecfb56486b70dda2b13a7af8885360a59d2b184d34d  docs/experiment-reports/P24-v2-speech-ctc-alignment-2026-12-05.md
-187bb68cb32da4709fc927cbce7c93185e3ae91234b211db701794a6aab422e7  docs/experiment-reports/P25-multimodal-routing-2026-12-05.md
+c67bfaef5a85b730a55dc977c240cb0a6111d835515f82092c6cebe4baf3633a  docs/experiment-reports/P25-multimodal-routing-2026-12-05.md
 caf38b9c8be0775e2496a18d41848d39d0ee57b9645899ef81010cce712d4d2c  docs/experiment-reports/TEMPLATE.md
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  docs/model-cards/.gitkeep
 b9d0c2463e7cd36d760662d6545c7c83045d2c9dfd8779307ed049ef158e7a33  docs/model-cards/TEMPLATE.md
@@ -150,7 +150,7 @@ b9d0c2463e7cd36d760662d6545c7c83045d2c9dfd8779307ed049ef158e7a33  docs/model-car
 3dc9fc2e0dea69ff8d059bfb4d5537b0d9d542f6047bcb5f41f6dab0d8bd2d72  docs/model-cards/hybrid-8-1-v2.md
 13fe283dd57707949479fe84f0979832bdd1894b02385eb1d59a67361802fb42  docs/model-cards/hybrid-formalizer-v3.md
 9416b3f3773508afef520ecac354eb0ef77fb563928acaf9cd4ecf62137df0b1  docs/model-cards/mamba2-ssd-v2.md
-60e2438cc97010d915f4e65cac2dd148c538e37efac5496ba6c968105807d311  docs/model-cards/router-v4.md
+394f8ea9097d5dd96ca18eb56688f541e97fa061d52cd72ce1d25257a59bfbe8  docs/model-cards/router-v4.md
 4cdd03ea049214a54ae451c18f9853432bca3b788f506a01bc2e21a14edfad92  docs/model-cards/speech-ctc-v2.md
 2a4aabac564077159614f9ca84f0b0954ddeedf9349e34b45731ada6d1b74707  docs/model-cards/transformer-baseline-v1.md
 b1b2bca12b0987cb7ed11edcff2d29a7b6770add57577b8e33b2208790d77c98  docs/model-cards/transformer-mla-v2.md
