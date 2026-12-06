@@ -1020,8 +1020,8 @@ experiments:
 - id: P25-MULTIMODAL-ROUTER-V4
   date: '2026-12-05'
   hypothesis: 'A 33-feature leakage-free ridge-logistic router (router-v4) dispatching across all 11 governed all_experts via untagged raw payloads and held-out speech calibration beats modality-rule on paired accuracy and cost-adjusted utility while cutting calls >= 5x, active parameters >= 4x, irrelevant expensive calls < 5%, and isolating 100% of corrupt/OOD modality probes.'
-  git_commit: 'PENDING'
-  main_commit: 'PENDING'
+  git_commit: ce90be8
+  main_commit: ce90be8
   parent_experiment: P24-SPEECH-CTC-V2
   dataset: configs/benchmarks/multimodal-routing-v1.yaml
   dataset_hash: 4de06e306d3cb5375e791addd2d5495d722520274ceedd8ff3011d6590ed7d76
