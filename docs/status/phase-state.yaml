@@ -1,5 +1,5 @@
 project: heterogeneous-ai
-current_phase: P26
+current_phase: P27
 status: active
 phases:
   P00:
@@ -248,18 +248,20 @@ phases:
     notes: 'Executed under ADR-0008: on frozen multimodal-routing-v1 TEST (1,512 valid + 36 corrupt, require_real_checkpoints=true), router-v4 reached 63.62% vs modality-rule 61.71% (paired 95% CI [+0.79 pp, +3.11 pp]; utility 0.6103 vs 0.5353), cut calls 11.04x (0.996/req) and active params 13.36x (1.32M/req) vs all-experts with 0.00% irrelevant expensive calls, 100.00% (36/36) corrupt isolation, and ECE 0.0517.'
   P26:
     name: World model
-    status: ready
+    status: passed
     depends_on:
     - P25
-    evidence: []
-    notes: 'Unlocked after P25 unified multimodal routing passed all ADR-0008 acceptance gates.'
+    evidence:
+    - docs/experiment-reports/P26-world-model-2026-12-06.md
+    - docs/model-cards/world-model-v1.md
+    notes: 'Executed under ADR-0009: scratch GridWorldTransitionNet (world-model-v1, 1,037,194 params) achieved 100.00% H=1, 100.00% H=2, 99.74% H=5, and 99.61% H=10 exact state accuracy on 768 frozen TEST rollouts across 128 unseen gridworld-v1 layouts (0.00% illegal states, calibrated ECE 0.0019, 100% simulation provenance), beating copy-state, naive-kinematics, linear-transition (min paired 95% CI low +0.2721), and controlled world-jepa-v1 (89.06% at H=10).'
   P27:
     name: Planning and counterfactual reasoning
-    status: blocked
+    status: ready
     depends_on:
     - P26
     evidence: []
-    notes: ''
+    notes: 'Unlocked after P26 world-model-v1 passed all ADR-0009 frozen TEST gates.'
   P28:
     name: Compute-aware reinforcement learning orchestration
     status: blocked

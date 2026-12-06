@@ -1,0 +1,38 @@
+id: world-jepa-v1
+environment: gridworld
+architecture: latent_jepa_world_model
+initialization: random
+objective: latent_jepa_rollout
+grid_size: 8
+num_planes: 8
+num_actions: 5
+train_layouts: 512
+validation_layouts: 128
+test_layouts: 128
+trajectories_per_layout: 6
+rollout_steps: 14
+seed: 1337
+bootstrap_seeds:
+  - 1337
+  - 2027
+  - 31415
+bootstrap_iterations: 1000
+latent_dim: 80
+encoder_blocks: 2
+predictor_blocks: 3
+decoder_blocks: 1
+ema_decay: 0.99
+latent_loss_weight: 1.0
+var_reg_weight: 0.05
+rollout_train_horizon: 4
+epochs: 40
+batch_size: 128
+learning_rate: 0.0015
+weight_decay: 0.0001
+data_dir: data/world/gridworld-v1
+output_dir: artifacts/world/world-jepa-v1
+metrics:
+  - one_step_accuracy_or_error
+  - rollout_error_2
+  - rollout_error_5
+  - rollout_error_10

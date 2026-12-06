@@ -1,7 +1,31 @@
 id: world-model-v1
 environment: gridworld
+architecture: gridworld_transition_cnn
 initialization: random
 objective: predict_next_state
+grid_size: 8
+num_planes: 8
+num_actions: 5
+train_layouts: 512
+validation_layouts: 128
+test_layouts: 128
+trajectories_per_layout: 6
+rollout_steps: 14
+seed: 1337
+bootstrap_seeds:
+  - 1337
+  - 2027
+  - 31415
+bootstrap_iterations: 1000
+hidden_dim: 96
+num_blocks: 6
+rollout_train_horizon: 4
+epochs: 40
+batch_size: 128
+learning_rate: 0.0015
+weight_decay: 0.0001
+data_dir: data/world/gridworld-v1
+output_dir: artifacts/world/world-model-v1
 metrics:
   - one_step_accuracy_or_error
   - rollout_error_2

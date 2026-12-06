@@ -36,6 +36,7 @@ data/interim/**
 data/benchmarks/**
 data/processed/**
 data/multimodal/**
+data/world/**
 !data/**/.gitkeep
 
 # Large/generated artifacts (preserve tracked artifacts/*/.gitkeep)

@@ -15,6 +15,7 @@
 - **Retrieval (`P15`):** Recall@K, MRR, nDCG comparing random, lexical, dense, and hybrid.
 - **Graph / Vision / Audio (`P18-v2`, `P20-v2`–`P24-v2`):** Inductive multi-graph (`relational-graphs-v2`), `fashion-mnist-v1`, `visual-objective-v2`, and speaker-disjoint `fsdd-v1` metrics evaluated on `VALIDATION` and frozen `TEST` against empirical linear-probe, unimodal, majority, and random baselines (`ADR-0007`, `passed`).
 - **Orchestration (`P14`, `P25`):** Task accuracy (marginal and paired bootstrap 95% CIs across multiple seeds), cost-adjusted utility, coverage, selective accuracy, abstention rate, calls/request, active parameters/request, irrelevant expensive invocation rate, corrupt/OOD fault isolation rate, median and p95 latency, `ECE`, and `Brier`.
+- **World Model Rollouts (`P26`, `ADR-0009`):** Layout-disjoint multi-horizon autoregressive evaluation (`H ∈ {1, 2, 5, 10}`) reporting `exact_state_acc@H`, `agent_pos_acc@H`, `agent_l1@H`, `object_acc@H`, `cell_error@H`, `reward_mae@H`, `done_acc@H`, `illegal_state_rate@H`, paired 95% bootstrap CIs against empirical `copy-state`, `naive-kinematics`, and `TRAIN`-fitted `linear-transition` baselines, held-out `ECE`/`Brier`, rollout latency, peak ROCm VRAM, and 100% `provenance == "simulation"` verification.
 
 ## Always report
 

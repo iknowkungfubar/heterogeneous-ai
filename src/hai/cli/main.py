@@ -480,6 +480,35 @@ def main(argv: list[str] | None = None) -> int:
     audio_asr_evaluate.add_argument(
         "--split", choices=("validation", "test"), default="validation"
     )
+    world = sub.add_parser("world", help="generate GridWorld data, train, and evaluate rollouts")
+    world_sub = world.add_subparsers(dest="world_command", required=True)
+    world_gen = world_sub.add_parser(
+        "generate-gridworld-data",
+        help="generate layout-disjoint BFS-solvable gridworld-v1 dataset offline",
+    )
+    world_gen.add_argument(
+        "--config", type=Path, default=Path("configs/models/world.yaml")
+    )
+    world_gen.add_argument("--overwrite", action="store_true")
+    world_train = world_sub.add_parser(
+        "train", help="train scratch transition or latent JEPA world model"
+    )
+    world_train.add_argument(
+        "--config", type=Path, default=Path("configs/models/world.yaml")
+    )
+    world_eval = world_sub.add_parser(
+        "evaluate-rollouts",
+        help="evaluate world models and empirical baselines across rollout horizons",
+    )
+    world_eval.add_argument(
+        "--config", type=Path, default=Path("configs/models/world.yaml")
+    )
+    world_eval.add_argument("--jepa-config", type=Path, default=None)
+    world_eval.add_argument("--horizons", default="1,2,5,10")
+    world_eval.add_argument(
+        "--split", choices=("validation", "test"), default="validation"
+    )
+    world_eval.add_argument("--require-real-checkpoints", action="store_true")
     args = parser.parse_args(argv)
     if args.command == "env-check":
         return env_check()
@@ -1103,6 +1132,86 @@ def main(argv: list[str] | None = None) -> int:
         except (MultimodalSystemError, CalibrationError, RouterError, OSError, KeyError) as exc:
             parser.error(str(exc))
         return 0
+    if args.command == "world":
+        if args.world_command == "generate-gridworld-data":
+            from hai.world.gridworld import WorldDataError, generate_gridworld_dataset
+
+            try:
+                result = generate_gridworld_dataset(
+                    args.config, Path.cwd(), overwrite=args.overwrite
+                )
+                result["tracking"] = log_cli_run(
+                    "world-generate-gridworld-data",
+                    result,
+                    tags={"phase": "P26", "command": "world-generate-gridworld-data"},
+                    params={"config": str(args.config), "overwrite": bool(args.overwrite)},
+                )
+                print(json.dumps(result, indent=2, sort_keys=True))
+            except (WorldDataError, OSError, KeyError, json.JSONDecodeError) as exc:
+                parser.error(str(exc))
+            return 0
+        if args.world_command == "train":
+            from hai.world.gridworld import WorldDataError
+            from hai.world.model import WorldModelError, train_world_model
+
+            try:
+                result = train_world_model(args.config, Path.cwd())
+                result["tracking"] = log_cli_run(
+                    "world-train",
+                    result,
+                    tags={"phase": "P26", "command": "world-train"},
+                    params={"config": str(args.config)},
+                )
+                print(json.dumps(result, indent=2, sort_keys=True))
+            except (
+                WorldDataError,
+                WorldModelError,
+                OSError,
+                KeyError,
+                json.JSONDecodeError,
+            ) as exc:
+                parser.error(str(exc))
+            return 0
+        if args.world_command == "evaluate-rollouts":
+            from hai.world.gridworld import WorldDataError
+            from hai.world.rollouts import RolloutEvalError, evaluate_world_rollouts
+
+            try:
+                horizons = tuple(
+                    int(part.strip())
+                    for part in str(args.horizons).split(",")
+                    if part.strip()
+                )
+                result = evaluate_world_rollouts(
+                    args.config,
+                    Path.cwd(),
+                    jepa_config_path=args.jepa_config,
+                    horizons=horizons,
+                    split=args.split,
+                    require_real_checkpoints=args.require_real_checkpoints,
+                )
+                result["tracking"] = log_cli_run(
+                    f"world-evaluate-rollouts-{args.split}",
+                    result,
+                    tags={
+                        "phase": "P26",
+                        "command": "world-evaluate-rollouts",
+                        "split": args.split,
+                    },
+                    params={"split": args.split, "horizons": args.horizons},
+                )
+                print(json.dumps(result, indent=2, sort_keys=True))
+            except (
+                WorldDataError,
+                RolloutEvalError,
+                OSError,
+                KeyError,
+                ValueError,
+                json.JSONDecodeError,
+            ) as exc:
+                parser.error(str(exc))
+            return 0
+        return 2
     if args.command == "model":
         from hai.models.gru import GRULanguageModel
         from hai.models.hybrid_core import SUPPORTED_ARCHITECTURES, HybridSequenceModel

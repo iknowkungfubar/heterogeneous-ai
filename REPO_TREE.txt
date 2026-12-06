@@ -27,9 +27,11 @@
 - Makefile
 - README.md
 - REFERENCES.md
+- REPO_TREE.txt
 - REPRODUCIBILITY.md
 - RESEARCH_PLAN.md
 - SECURITY.md
+- SHA256SUMS.txt
 - START_HERE.md
 + artifacts
   + calibration
@@ -92,6 +94,7 @@
     - transformer-smoke.yaml
     - vision-v2.yaml
     - vision.yaml
+    - world-jepa.yaml
     - world.yaml
   + routing
     - default.yaml
@@ -183,6 +186,7 @@
     - P24-audio-text-speech-2026-09-14.md
     - P24-v2-speech-ctc-alignment-2026-12-05.md
     - P25-multimodal-routing-2026-12-05.md
+    - P26-world-model-2026-12-06.md
     - TEMPLATE.md
   + model-cards
     - .gitkeep
@@ -199,6 +203,7 @@
     - transformer-mla-v2.md
     - vision-v2.md
     - visual-fusion-v2.md
+    - world-model-v1.md
   + phase-plans
     - INDEX.md
     - P00-repository-bootstrap.md
@@ -352,6 +357,10 @@
       - __init__.py
     + world
       - __init__.py
+      - gridworld.py
+      - model.py
+      - rollouts.py
+      - simulator.py
 + tests
   + acceptance
     - .gitkeep
@@ -390,4 +399,5 @@
     - test_tokenizer.py
     - test_verification.py
     - test_vision.py
+    - test_world.py
     - test_wtable.py

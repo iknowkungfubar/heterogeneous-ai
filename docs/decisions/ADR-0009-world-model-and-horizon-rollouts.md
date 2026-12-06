@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed — Ready for `P26` Execution (`2026-12-06`). Extends [ADR-0003](ADR-0003-evaluation-before-multimodality.md), [ADR-0005](ADR-0005-core-remediation-and-hybrid-architecture.md), [ADR-0007](ADR-0007-stage-3-graph-and-multimodal-remediation.md), and [ADR-0008](ADR-0008-unified-multimodal-routing-and-orchestration.md) to define the controlled layout-disjoint `gridworld-v1` physics benchmark, scratch neural transition model, controlled latent/JEPA-style ablation, empirical baselines, simulation provenance contract, and frozen `TEST` gate for `P26` (`World model`).
+Accepted — Executed (`2026-12-06`). Extends [ADR-0003](ADR-0003-evaluation-before-multimodality.md), [ADR-0005](ADR-0005-core-remediation-and-hybrid-architecture.md), [ADR-0007](ADR-0007-stage-3-graph-and-multimodal-remediation.md), and [ADR-0008](ADR-0008-unified-multimodal-routing-and-orchestration.md) to define the controlled layout-disjoint `gridworld-v1` physics benchmark, scratch neural transition model, controlled latent/JEPA-style ablation, empirical baselines, simulation provenance contract, and frozen `TEST` gate for `P26` (`World model`). All §5 frozen `TEST` gates passed (`world-model-v1`: `100.00%` `H=1`, `99.61%` `H=10`, `0.00%` illegal states, `ECE=0.0019`, `100%` `simulation` provenance; retained over controlled `world-jepa-v1` `89.06%` `H=10`), unlocking `P27`.
 
 ## Context
 

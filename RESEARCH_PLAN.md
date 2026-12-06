@@ -32,9 +32,15 @@ On frozen `multimodal-routing-v1` `TEST` (`1,512` valid + `36` `corrupt_modality
 - **`modality-rule`:** `61.71%` (`933/1512`, marginal 95% CI `[0.5933, 0.6409]`), utility `0.5353`, `2.167` calls/request, `17.68M` active parameters, `16.67%` irrelevant expensive calls, `94.44%` (`34/36`) corrupt isolation (`197.727 ms` p95).
 - **`all-experts`:** `61.71%` (`933/1512`), utility `0.1866`, `11.0` calls/request, `17.68M` active parameters, `100.0%` irrelevant expensive calls, `94.44%` corrupt isolation.
 
-## Active Stage 4+ Research Questions (`P26`–`P35`)
+## World Model & Multi-Horizon Rollouts (`P26-WORLD-MODEL-V1`, `ADR-0009`, `passed`)
 
-- **World Model, Planning, RL, & Lifecycle (`P26`–`P35`):** Does a latent world model (`P26`, now `ready`) improve planning and counterfactual reasoning (`P27`)? Can constrained RL routing (`P28`) adaptively outperform static `router-v4`, and how do continual-learning regression guards (`P29`) and `v4` full-deduplication reliability benchmarks (`P33`) perform end-to-end?
+On frozen layout-disjoint `gridworld-v1` `TEST` (`128` unseen BFS-solvable layouts, `768` trajectories, `require_real_checkpoints=true`; empirical `copy-state` `H=10: 8.98%`, `naive-kinematics` `H=1: 69.40%` / `H=10: 8.20%`, `linear-transition` `H=10: 8.98%`):
+- **Retained `world-model-v1` (`GridWorldTransitionNet`, `1,037,194` params, `STE` rollout training):** **`100.00%`** (`H=1`), **`100.00%`** (`H=2`), **`99.74%`** (`H=5`), and **`99.61%`** (`H=10`, `95%` CI `[0.9909, 1.0000]`) exact state accuracy, `0.00%` illegal states across all horizons, calibrated `ECE = 0.0019` (`Brier = 0.0018`), `0.105 ms` steady-state median rollout latency (`16.442 ms` p95), `111.95 MB` peak eval VRAM (`754.62 MB` train), and `100%` `provenance: "simulation"`, beating all three empirical baselines at every horizon (`min_paired_ci_low = +0.2721`).
+- **Controlled `world-jepa-v1` (`LatentJEPAWorldModel`, `723,850` trainable / `962,250` total params):** `100.00%` (`H=1`), `99.61%` (`H=2`), `98.05%` (`H=5`), and `89.06%` (`H=10`, `0.070 ms` median latent rollout latency). Cleared all `ADR-0009` gates, but drifted `-10.55 pp` below `world-model-v1` at `H=10`; `world-model-v1` is retained.
+
+## Active Stage 4+ Research Questions (`P27`–`P35`)
+
+- **Planning, RL, & Lifecycle (`P27`–`P35`):** Can planning and counterfactual search (`P27`, now `ready`) leverage retained `world-model-v1` alongside exact `BFS`/`A*` search? Can constrained RL routing (`P28`) adaptively outperform static `router-v4`, and how do continual-learning regression guards (`P29`) and `v4` full-deduplication reliability benchmarks (`P33`) perform end-to-end?
 
 ## Scientific rules
 

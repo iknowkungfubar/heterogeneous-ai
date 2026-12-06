@@ -14,7 +14,8 @@ Leakage-Free Multimodal Task Router (router-v4, 33 structural/text/acoustic feat
     │                  PDANeuralSequenceExpert (hybrid-8-1, mamba2-ssd, transformer-mla)
     ├──► stage3_experts: gnn-v2 (RelationalGNN), vision-v2 (ConvStemViT), visual-fusion-v2 (FusionModelV2),
     │                    audio-v2 (AudioConformerTiny), speech-asr-v2 (CTCAudioASR)
-    └──► [Future M3-M9] World Model (P26, ready), Planning & RL (P27-P28), Lifecycle (P29+)
+    ├──► world_model: world-model-v1 (GridWorldTransitionNet + WorldModelSimulator, provenance="simulation")
+    └──► [Future M7-M9] Planning & Counterfactuals (P27, ready), Constrained RL (P28), Lifecycle (P29+)
     │
     ▼
 LIFO-Stack PDA Constrained Decoder (bpe-8192-v1 TokenPrefixMap, AgentSpec draft cache)
@@ -68,4 +69,5 @@ MemoryStores (working / episodic / semantic / procedural SQLite) + GraphStore + 
 - **Memory & Knowledge Graph (`src/hai/memory/store.py`, `src/hai/graph/store.py`):** SQLite stores separating `working`, `episodic`, `semantic`, and `procedural` memories with explicit trust labels (`untrusted`, `candidate`, `verified`) and conflict linking (`P16`–`P17`, `passed`).
 - **Stage 3 Graph, Vision, Multimodal, Audio, & Speech Specialists (`P18-v2`, `P20-v2`–`P24-v2`, `passed`):** Inductive 3-layer residual `RelationalGNN` (`gnn.py`), `ConvStemViT` (`vision.py`), `SceneImageTextModel` (`multimodal.py`), `FusionModelV2` (`fusion.py`), `LogMelFrontend` + `AudioConformerTiny` (`audio.py`), and `CTCAudioASR` / `SpeechTextAlignmentV2` (`speech.py`), exposed through SHA-256-verified `stage3_experts` (`GraphNeuralExpert`, `VisionExpert`, `VisualReasoningExpert`, `AudioExpert`, `SpeechASRExpert`) and combined via `all_experts` in `src/hai/experts/protocol.py`.
 - **Unified Multimodal Orchestration (`P25`, `passed`, `src/hai/evaluation/multimodal_benchmark.py`, `src/hai/evaluation/multimodal_system.py`):** End-to-end untagged benchmark generation, calibration, and comparison against `modality-rule`, `all-experts`, and empirical baselines under `ADR-0008`.
-- **Planned (`P26`–`P35`):** World model (`P26`, now `ready`, `src/hai/world/`), planner (`src/hai/planning/`), constrained RL (`src/hai/reinforcement/`), and local HTTP service (`src/hai/serving/`).
+- **World Model & Simulation Boundary (`P26`, `passed`, `src/hai/world/`):** Pure-Python/NumPy layout-disjoint deterministic `GridWorldEnv` (`gridworld-v1`, BFS-solvable) paired with scratch `GridWorldTransitionNet` (`world-model-v1`, `1,037,194` params) and controlled `LatentJEPAWorldModel` (`world-jepa-v1`) evaluated across horizons `H ∈ {1, 2, 5, 10}` (`src/hai/world/rollouts.py`), exposed through SHA-256-verified `WorldModelSimulator` / `WorldModelExpert` (`src/hai/world/simulator.py`) enforcing `provenance: "simulation"` on 100% of predicted outputs (`ADR-0009`).
+- **Planned (`P27`–`P35`):** Planner (`P27`, now `ready`, `src/hai/planning/`), constrained RL (`src/hai/reinforcement/`), and local HTTP service (`src/hai/serving/`).
