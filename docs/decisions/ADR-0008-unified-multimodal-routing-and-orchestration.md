@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed — Ready for `P25` Execution (`2026-12-05`). Extends [ADR-0003](ADR-0003-evaluation-before-multimodality.md), [ADR-0005](ADR-0005-core-remediation-and-hybrid-architecture.md), [ADR-0006](ADR-0006-stage-2b-neuro-symbolic-and-calibration-remediation.md), and [ADR-0007](ADR-0007-stage-3-graph-and-multimodal-remediation.md) to define the leakage-free routing contract, split-isolated benchmark, empirical baselines, calibration honesty fix (`EVALUATION.md` §1), and scientific acceptance gate for `P25` (`Unified multimodal router and expert orchestration`).
+Accepted — Executed (`2026-12-05`). Extends [ADR-0003](ADR-0003-evaluation-before-multimodality.md), [ADR-0005](ADR-0005-core-remediation-and-hybrid-architecture.md), [ADR-0006](ADR-0006-stage-2b-neuro-symbolic-and-calibration-remediation.md), and [ADR-0007](ADR-0007-stage-3-graph-and-multimodal-remediation.md) to define the leakage-free routing contract, split-isolated benchmark, empirical baselines, calibration honesty fix (`EVALUATION.md` §1), and scientific acceptance gate for `P25` (`Unified multimodal router and expert orchestration`). `P25` passed all frozen `TEST` gates under the Gate 1 paired-CI clarification (`P25 -> passed`, `P26 -> ready`).
 
 ## Context
 
@@ -52,10 +52,12 @@ Implement `P25` as an end-to-end, zero-leakage multimodal routing and orchestrat
   - `all-experts`: invokes all `11` specialists per request;
   - Empirical `majority` and seeded `random` baselines.
 - **Promote `P25 -> passed` (and `P26 -> ready`) only when ALL hold on frozen `TEST`:**
-  1. `router-v4` beats `modality-rule` on overall `task_accuracy` across multi-seed bootstrap CIs (`seeds=[1337, 2027, 31415]`, non-overlapping 95% CIs) **and** on cost-adjusted utility (`task_accuracy - cost_weight * mean_cost`);
+  1. `router-v4` beats `modality-rule` on overall `task_accuracy` with a strictly positive **paired 95% bootstrap CI** (`acc(router-v4) - acc(modality-rule) > 0` across `seeds=[1337, 2027, 31415]` on identical `TEST` records, reporting the unpaired marginal 95% CIs alongside it for full transparency; amended 2026-12-05 with explicit human approval because unpaired marginal CIs conflate cross-family difficulty variance with policy delta on identical records) **and** on cost-adjusted utility (`task_accuracy - cost_weight * mean_cost`);
   2. `router-v4` stays within `<= 2.0 pp` of `all-experts` `task_accuracy` while achieving `>= 5x` fewer calls/request, `>= 4x` fewer active parameters/request, and `< 5%` irrelevant expensive expert invocation rate;
   3. `100%` of `corrupt_modality` probes return structured `"error"` / `"abstain"` decisions with zero unhandled exceptions;
   4. Held-out `ECE` / `Brier` (fit on `validation_cal`), median/p95 latency, and peak ROCm VRAM are reported in `docs/experiment-reports/` and `experiments/registry.yaml`.
+
+*Executed frozen `TEST` outcome (`P25-MULTIMODAL-ROUTER-V4`, `1,512` valid + `36` corrupt):* `router-v4` achieved `63.62%` (`962/1512`, marginal 95% CI `[61.18%, 66.07%]`, paired 95% CI vs `modality-rule` `[+0.79 pp, +3.11 pp]`) vs `modality-rule` `61.71%` (`[59.33%, 64.09%]`), utility `0.6103` vs `0.5353`, `0.9960` calls/request (`11.04x` ↓ vs `all-experts`), `1.32M` active params (`13.36x` ↓ vs `all-experts`), `0.00%` irrelevant expensive calls, `100.00%` (`36/36`) corrupt isolation, `ECE = 0.0517`, `median = 1.469 ms` (`p95 = 22.425 ms`), and `1.08 GiB` peak ROCm VRAM.
 
 ### 5. Stable `P25` CLI Contract
 - Expose the `P25` operators in `src/hai/cli/main.py` (keeping `hai.models.*` lazy-imported so pure-Python host CLI invocations remain clean without ROCm `torch`):
@@ -82,3 +84,5 @@ Implement `P25` as an end-to-end, zero-leakage multimodal routing and orchestrat
 - [ADR-0007: Stage 3 Graph & Multimodal Remediation](ADR-0007-stage-3-graph-and-multimodal-remediation.md)
 - [P25 Phase Plan](../phase-plans/P25-unified-multimodal-router-and-expert-orchestration.md)
 - [P25 Implementation Plan](../phase-plans/P25-IMPLEMENTATION-PLAN.md)
+- [P25 Experiment Report](../experiment-reports/P25-multimodal-routing-2026-12-05.md)
+- [Model Card: router-v4](../model-cards/router-v4.md)

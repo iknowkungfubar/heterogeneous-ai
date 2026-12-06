@@ -1,0 +1,17 @@
+id: multimodal-routing-v1
+benchmark: multimodal-routing-v1
+benchmark_config: configs/benchmarks/multimodal-routing-v1.yaml
+router_dir: artifacts/routers/router-v4
+core_calibrator_artifact: artifacts/calibration/calibrator-v3.json
+multimodal_calibrator_artifact: artifacts/calibration/calibrator-v4.json
+require_real_checkpoints_on_test: true
+router_confidence_threshold: 0.20
+consensus_confidence_threshold: 0.20
+cost_weight: 0.15
+expensive_cost_threshold: 0.25
+bootstrap_seeds: [1337, 2027, 31415]
+bootstrap_iterations: 1000
+variants:
+  - multimodal-router
+  - modality-rule
+  - all-experts

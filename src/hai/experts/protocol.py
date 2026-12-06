@@ -203,6 +203,33 @@ def execute_formal_spec(op: str, formal_expr: str) -> ReasoningResult[Any]:
     raise SymbolicError(f"unhandled formal operation: {op!r}")
 
 
+_STRUCTURED_MODALITY_KEYS = frozenset(
+    {"modality", "features", "adjacency", "image", "waveform"}
+)
+_STRUCTURED_MODALITY_HINTS = (
+    '"modality"',
+    '"features"',
+    '"adjacency"',
+    '"image"',
+    '"waveform"',
+    '"question"',
+)
+
+
+def _is_structured_modality_payload(prompt: str) -> bool:
+    """Return True when `prompt` is a Stage 3 modality JSON payload (or malformed one)."""
+    stripped = prompt.strip()
+    if not stripped.startswith("{"):
+        return False
+    try:
+        payload = json.loads(stripped)
+    except json.JSONDecodeError:
+        return any(hint in stripped for hint in _STRUCTURED_MODALITY_HINTS)
+    if not isinstance(payload, dict):
+        return False
+    return bool(_STRUCTURED_MODALITY_KEYS & set(payload))
+
+
 class SymbolicExpert:
     """Deterministic symbolic specialist covering all 8 formal operations (no prose guessing)."""
 
@@ -211,6 +238,14 @@ class SymbolicExpert:
 
     def answer(self, task_id: str, prompt: str) -> ExpertResult:
         started = time.perf_counter()
+        if _is_structured_modality_payload(prompt):
+            return _not_applicable_result(
+                task_id,
+                self.expert_id,
+                self.model_version,
+                "structured modality JSON payload belongs to Stage 3 perception/graph specialists",
+                started,
+            )
         spec = infer_formal_spec(prompt)
         if spec is None:
             return ExpertResult(
@@ -560,6 +595,14 @@ class WTableLanguageExpert:
 
     def answer(self, task_id: str, prompt: str) -> ExpertResult:
         started = time.perf_counter()
+        if _is_structured_modality_payload(prompt):
+            return _not_applicable_result(
+                task_id,
+                self.expert_id,
+                self.model_version,
+                "structured modality JSON payload belongs to Stage 3 perception/graph specialists",
+                started,
+            )
         if infer_formal_spec(prompt) is not None:
             return ExpertResult(
                 schema_version="1.0",
@@ -722,6 +765,14 @@ class PDANeuralSequenceExpert:
 
     def answer(self, task_id: str, prompt: str) -> ExpertResult:
         started = time.perf_counter()
+        if _is_structured_modality_payload(prompt):
+            return _not_applicable_result(
+                task_id,
+                self.expert_id,
+                self.model_version,
+                "structured modality JSON payload belongs to Stage 3 perception/graph specialists",
+                started,
+            )
         if self.model is None or self.tokenizer is None:
             return ExpertResult(
                 schema_version="1.0",
@@ -1008,6 +1059,14 @@ class NeuroSymbolicFormalizerExpert:
 
     def answer(self, task_id: str, prompt: str) -> ExpertResult:
         started = time.perf_counter()
+        if _is_structured_modality_payload(prompt):
+            return _not_applicable_result(
+                task_id,
+                self.expert_id,
+                self.model_version,
+                "structured modality JSON payload belongs to Stage 3 perception/graph specialists",
+                started,
+            )
         if infer_formal_spec(prompt) is not None or "?" not in prompt:
             return ExpertResult(
                 schema_version="1.0",
@@ -1475,13 +1534,61 @@ def _parse_modality_payload(prompt: str, expected_modality: str) -> tuple[str, A
     except json.JSONDecodeError:
         if f'"{expected_modality}"' in stripped:
             return "error", f"malformed {expected_modality} JSON payload"
+        if '"modality"' not in stripped:
+            if expected_modality == "graph" and (
+                '"features"' in stripped or '"adjacency"' in stripped
+            ):
+                return "error", "malformed graph JSON payload"
+            if (
+                expected_modality == "visual_qa"
+                and '"image"' in stripped
+                and '"question"' in stripped
+            ):
+                return "error", "malformed visual_qa JSON payload"
+            if (
+                expected_modality == "vision"
+                and '"image"' in stripped
+                and '"question"' not in stripped
+            ):
+                return "error", "malformed vision JSON payload"
+            if (
+                expected_modality in {"audio", "speech_asr"}
+                and '"waveform"' in stripped
+                and '"image"' not in stripped
+                and '"features"' not in stripped
+            ):
+                return "error", f"malformed {expected_modality} JSON payload"
         return "not_applicable", "unparseable non-matching JSON payload"
     if not isinstance(payload, dict):
         return "not_applicable", "JSON payload must be a mapping"
-    mod = payload.get("modality")
-    if mod != expected_modality:
-        return "not_applicable", f"modality {mod!r} != {expected_modality!r}"
-    return "ok", payload
+    if "modality" in payload and payload["modality"] is not None:
+        mod = payload["modality"]
+        if mod != expected_modality:
+            return "not_applicable", f"modality {mod!r} != {expected_modality!r}"
+        return "ok", payload
+    if expected_modality == "graph":
+        if "features" in payload and "adjacency" in payload:
+            return "ok", payload
+        if (
+            ("features" in payload or "adjacency" in payload)
+            and "image" not in payload
+            and "waveform" not in payload
+        ):
+            return "error", "graph payload requires both 'features' and 'adjacency'"
+        return "not_applicable", f"untagged JSON payload incompatible with {expected_modality!r}"
+    if expected_modality == "vision":
+        if "image" in payload and "question" not in payload:
+            return "ok", payload
+        return "not_applicable", f"untagged JSON payload incompatible with {expected_modality!r}"
+    if expected_modality == "visual_qa":
+        if "image" in payload and "question" in payload:
+            return "ok", payload
+        return "not_applicable", f"untagged JSON payload incompatible with {expected_modality!r}"
+    if expected_modality in {"audio", "speech_asr"}:
+        if "waveform" in payload and "image" not in payload and "features" not in payload:
+            return "ok", payload
+        return "not_applicable", f"untagged JSON payload incompatible with {expected_modality!r}"
+    return "not_applicable", f"untagged JSON payload incompatible with {expected_modality!r}"
 
 
 def _not_applicable_result(
@@ -2194,12 +2301,21 @@ class SpeechASRExpert:
     expert_id = "speech-asr-v2"
     model_version = "speech-asr-v2"
 
-    def __init__(self, *, model: Any = None, checkpoint_sha256: str | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        model: Any = None,
+        checkpoint_sha256: str | None = None,
+        calibrator: dict[str, Any] | None = None,
+    ) -> None:
         self.model = model
         self.checkpoint_sha256 = checkpoint_sha256
+        self.calibrator = calibrator
 
     @classmethod
-    def from_checkpoint(cls, checkpoint_path: Path) -> SpeechASRExpert:
+    def from_checkpoint(
+        cls, checkpoint_path: Path, calibrator_path: Path | None = None
+    ) -> SpeechASRExpert:
         import torch
 
         from hai.common.checkpoints import verify_and_load_checkpoint
@@ -2211,7 +2327,11 @@ class SpeechASRExpert:
         model = CTCAudioASR(ckpt["config"]).to(device)
         model.load_state_dict(ckpt["state_dict"])
         model.eval()
-        return cls(model=model, checkpoint_sha256=sha256_file(checkpoint_path))
+        return cls(
+            model=model,
+            checkpoint_sha256=sha256_file(checkpoint_path),
+            calibrator=_load_optional_calibrator(calibrator_path),
+        )
 
     def _active_parameters(self) -> int:
         return int(self.model.parameter_count()) if self.model is not None else 0
@@ -2255,6 +2375,7 @@ class SpeechASRExpert:
             valid_frames = int(out_lengths[0].cpu())
             frame_probs = torch.exp(log_probs[0, :valid_frames]).max(dim=-1).values
             conf = float(frame_probs.mean().cpu()) if valid_frames > 0 else 0.0
+        cal_conf = _apply_optional_calibrator(self.calibrator, conf)
         return ExpertResult(
             schema_version="1.0",
             task_id=task_id,
@@ -2263,6 +2384,7 @@ class SpeechASRExpert:
             answer=transcript,
             raw_score=conf,
             raw_confidence=conf,
+            calibrated_confidence=cal_conf,
             evidence=[
                 EvidenceRef(
                     "ctc_asr_decode",
@@ -2397,4 +2519,27 @@ def stage3_experts(
             raise ValueError(
                 f"require_real_checkpoints=True missing Stage 3 checkpoints: {missing}"
             )
+    return pool
+
+
+def all_experts(
+    *,
+    train_records: list[dict[str, Any]] | None = None,
+    neural_models: dict[str, tuple[Any, Any]] | None = None,
+    root: Path | None = None,
+    require_real_checkpoints: bool = False,
+) -> dict[str, ExpertAdapter]:
+    """Return the unified 11-specialist pool (`core_experts` + `stage3_experts`)."""
+    pool = core_experts(
+        train_records=train_records,
+        neural_models=neural_models,
+        root=root,
+        require_real_checkpoints=require_real_checkpoints,
+    )
+    pool.update(
+        stage3_experts(
+            root=root,
+            require_real_checkpoints=require_real_checkpoints,
+        )
+    )
     return pool

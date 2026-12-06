@@ -12,7 +12,11 @@ import yaml
 
 from hai.data.pipeline import sha256_file
 from hai.evaluation.benchmark import _manifest_path, _read_records, load_benchmark_config
-from hai.experts.protocol import ExpertAdapter, core_experts
+from hai.evaluation.multimodal_benchmark import (
+    load_multimodal_benchmark_config,
+    read_multimodal_split,
+)
+from hai.experts.protocol import ExpertAdapter, all_experts, core_experts
 
 
 class RouterError(ValueError):
@@ -22,6 +26,11 @@ class RouterError(ValueError):
 _DEFAULT_EXPERT_COSTS: dict[str, float] = {
     "symbolic": 0.05,
     "wtable-lm": 0.10,
+    "gnn-v2": 0.12,
+    "vision-v2": 0.16,
+    "audio-v2": 0.18,
+    "speech-asr-v2": 0.22,
+    "visual-fusion-v2": 0.24,
     "neuro-symbolic": 0.25,
     "mamba2-ssd": 0.40,
     "hybrid-8-1": 0.50,
@@ -48,6 +57,25 @@ _FEATURE_ORDER: tuple[str, ...] = (
     "sentence_count_norm",
 )
 
+_MULTIMODAL_FEATURE_ORDER: tuple[str, ...] = _FEATURE_ORDER + (
+    "is_json_payload",
+    "is_valid_json",
+    "has_graph_keys",
+    "has_image_key",
+    "has_question_key",
+    "has_waveform_key",
+    "graph_node_count_norm",
+    "image_height_norm",
+    "image_width_norm",
+    "question_length_norm",
+    "waveform_duration_sec",
+    "waveform_sample_count_norm",
+    "waveform_rms",
+    "waveform_zcr",
+    "waveform_silence_fraction",
+    "waveform_active_segments_norm",
+)
+
 
 def load_router_config(path: Path) -> dict[str, Any]:
     config = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -55,8 +83,11 @@ def load_router_config(path: Path) -> dict[str, Any]:
         "router-v1",
         "router-v2",
         "router-v3",
+        "router-v4",
     }:
-        raise RouterError("router config must declare router-v1, router-v2, or router-v3")
+        raise RouterError(
+            "router config must declare router-v1, router-v2, router-v3, or router-v4"
+        )
     config.setdefault("confidence_threshold", 0.55)
     config.setdefault("cost_weight", 0.15)
     config.setdefault("ood_z_threshold", 6.0)
@@ -121,8 +152,138 @@ def extract_features(record_or_prompt: dict[str, Any] | str) -> dict[str, float]
     }
 
 
-def _vectorize_features(features: dict[str, float]) -> np.ndarray:
-    return np.array([float(features.get(name, 0.0)) for name in _FEATURE_ORDER], dtype=np.float64)
+def _vectorize_features(
+    features: dict[str, float],
+    feature_order: tuple[str, ...] | list[str] = _FEATURE_ORDER,
+) -> np.ndarray:
+    return np.array([float(features.get(name, 0.0)) for name in feature_order], dtype=np.float64)
+
+
+def _count_active_waveform_segments(wav: np.ndarray, sample_rate: float) -> tuple[float, float]:
+    """Compute silence fraction and envelope-based active segment count for raw audio."""
+    frame_len = max(1, int(round(sample_rate * 0.02)))
+    n_frames = max(1, len(wav) // frame_len)
+    trimmed = wav[: n_frames * frame_len]
+    if len(trimmed) < frame_len:
+        rms = float(np.sqrt(np.mean(wav * wav)))
+        return (1.0 if rms < 0.015 else 0.0), (0.0 if rms < 0.015 else 1.0)
+    frames = trimmed.reshape(n_frames, frame_len)
+    frame_rms = np.sqrt(np.mean(frames * frames, axis=1))
+    peak = float(np.max(frame_rms))
+    thresh = max(0.015, 0.12 * peak)
+    active = frame_rms >= thresh
+    silence_fraction = float(np.mean(~active))
+
+    # Bridge single-frame (< 40 ms) intra-syllable dips without bridging 40-120 ms inter-digit gaps
+    bridged = active.copy()
+    for idx in range(1, len(bridged) - 1):
+        if not bridged[idx] and bridged[idx - 1] and bridged[idx + 1]:
+            bridged[idx] = True
+
+    segments = 0
+    in_seg = False
+    for flag in bridged.tolist():
+        if flag and not in_seg:
+            segments += 1
+            in_seg = True
+        elif not flag:
+            in_seg = False
+    return silence_fraction, float(segments)
+
+
+def extract_multimodal_features(record_or_prompt: dict[str, Any] | str) -> dict[str, float]:
+    """Extract strictly leakage-free multimodal features from raw prompt/payload only."""
+    prompt = (
+        str(record_or_prompt.get("prompt", ""))
+        if isinstance(record_or_prompt, dict)
+        else str(record_or_prompt)
+    )
+    feats: dict[str, float] = {name: 0.0 for name in _MULTIMODAL_FEATURE_ORDER}
+    feats["bias"] = 1.0
+
+    stripped = prompt.strip()
+    if not stripped.startswith("{"):
+        feats.update(extract_features(prompt))
+        feats["bias"] = 1.0
+        return feats
+
+    feats["is_json_payload"] = 1.0
+    try:
+        payload = json.loads(stripped)
+    except json.JSONDecodeError:
+        return feats
+    if not isinstance(payload, dict):
+        return feats
+    feats["is_valid_json"] = 1.0
+
+    question = payload.get("question")
+    if isinstance(question, str) and question.strip():
+        feats["has_question_key"] = 1.0
+        feats["question_length_norm"] = min(float(len(question.strip())) / 80.0, 5.0)
+        feats.update(extract_features(question))
+        feats["bias"] = 1.0
+
+    if "features" in payload and "adjacency" in payload:
+        feats["has_graph_keys"] = 1.0
+        try:
+            g_arr = np.asarray(payload["features"], dtype=np.float64)
+            if g_arr.ndim == 2 and g_arr.shape[0] > 0 and np.isfinite(g_arr).all():
+                feats["graph_node_count_norm"] = float(g_arr.shape[0]) / 32.0
+            else:
+                feats["graph_node_count_norm"] = 100.0
+        except (TypeError, ValueError):
+            feats["graph_node_count_norm"] = 100.0
+
+    if "image" in payload:
+        feats["has_image_key"] = 1.0
+        try:
+            img_arr = np.asarray(payload["image"], dtype=np.float64)
+            if (
+                img_arr.ndim == 2
+                and img_arr.shape[0] > 0
+                and img_arr.shape[1] > 0
+                and np.isfinite(img_arr).all()
+            ):
+                feats["image_height_norm"] = float(img_arr.shape[0]) / 56.0
+                feats["image_width_norm"] = float(img_arr.shape[1]) / 56.0
+            else:
+                feats["image_height_norm"] = 100.0
+                feats["image_width_norm"] = 100.0
+        except (TypeError, ValueError):
+            feats["image_height_norm"] = 100.0
+            feats["image_width_norm"] = 100.0
+
+    if "waveform" in payload:
+        feats["has_waveform_key"] = 1.0
+        try:
+            wav = np.asarray(payload["waveform"], dtype=np.float64)
+            sr = float(payload.get("sample_rate", 8000))
+            if (
+                wav.ndim != 1
+                or wav.size < 16
+                or not np.isfinite(wav).all()
+                or not math.isfinite(sr)
+                or sr <= 0.0
+            ):
+                feats["waveform_duration_sec"] = 100.0
+            else:
+                duration = float(wav.size) / sr
+                rms = float(np.sqrt(np.mean(wav * wav)))
+                zcr = float(np.mean((wav[:-1] * wav[1:]) < 0.0)) if wav.size > 1 else 0.0
+                silence_frac, active_segs = _count_active_waveform_segments(wav, sr)
+                feats["waveform_duration_sec"] = duration
+                feats["waveform_sample_count_norm"] = float(wav.size) / 8000.0
+                feats["waveform_rms"] = rms
+                feats["waveform_zcr"] = zcr
+                feats["waveform_silence_fraction"] = silence_frac
+                feats["waveform_active_segments_norm"] = active_segs / 5.0
+        except (TypeError, ValueError):
+            feats["waveform_duration_sec"] = 100.0
+
+    for k, val in list(feats.items()):
+        if not math.isfinite(val):
+            feats[k] = 100.0
+    return feats
 
 
 def _sigmoid_arr(x: np.ndarray) -> np.ndarray:
@@ -310,6 +471,125 @@ def train_router(
     }
 
 
+def train_multimodal_router(
+    config_path: Path,
+    benchmark_config_path: Path,
+    root: Path,
+    split: str = "train",
+    *,
+    experts: dict[str, ExpertAdapter] | None = None,
+    require_real_checkpoints: bool = False,
+) -> dict[str, Any]:
+    """Fit leakage-free multimodal router strictly on multimodal-routing-v1 TRAIN."""
+    if split != "train":
+        raise RouterError("router training is restricted to the TRAIN benchmark split")
+    config = load_router_config(config_path)
+    benchmark_config = load_multimodal_benchmark_config(benchmark_config_path)
+    manifest_path = root / benchmark_config["output_dir"] / "manifest.json"
+    if not manifest_path.is_file():
+        raise RouterError(f"multimodal benchmark manifest missing: {manifest_path}")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    records = read_multimodal_split(root, manifest, split)
+
+    if experts is not None:
+        pool = experts
+    else:
+        core_manifest_path = root / benchmark_config["core_manifest"]
+        if core_manifest_path.is_file():
+            core_manifest = yaml.safe_load(core_manifest_path.read_text(encoding="utf-8"))
+            core_train = _read_records(root, core_manifest, "train")
+        else:
+            core_train = [
+                {
+                    "id": r["id"],
+                    "category": r.get("source_category", "unknown"),
+                    "prompt": r["prompt"],
+                    "answer": r["answer"],
+                }
+                for r in records
+                if r.get("task_family") == "text_core"
+            ]
+        pool = all_experts(
+            train_records=core_train,
+            root=root,
+            require_real_checkpoints=require_real_checkpoints,
+        )
+
+    raw_vecs = np.stack(
+        [
+            _vectorize_features(extract_multimodal_features(rec), _MULTIMODAL_FEATURE_ORDER)
+            for rec in records
+        ],
+        axis=0,
+    )
+    feat_mean = np.mean(raw_vecs[:, 1:], axis=0)
+    feat_std = np.maximum(np.std(raw_vecs[:, 1:], axis=0), 0.1)
+    x_mat = raw_vecs.copy()
+    x_mat[:, 1:] = (x_mat[:, 1:] - feat_mean) / feat_std
+
+    expert_weights: dict[str, list[float]] = {}
+    expert_train_accuracy: dict[str, float] = {}
+    for eid, adapter in pool.items():
+        y = np.array(
+            [
+                1.0
+                if (
+                    (res := adapter.answer(rec["id"], rec["prompt"])).status == "ok"
+                    and res.answer == rec["answer"]
+                )
+                else 0.0
+                for rec in records
+            ],
+            dtype=np.float64,
+        )
+        expert_train_accuracy[eid] = float(np.mean(y))
+        w = _fit_ridge_logistic(x_mat, y, l2=0.25, steps=800)
+        expert_weights[eid] = w.tolist()
+
+    output = root / config.get("output_dir", "artifacts/routers/router-v4")
+    artifact = {
+        "schema_version": "3.0",
+        "router_id": config["id"],
+        "mode": "multimodal",
+        "feature_order": list(_MULTIMODAL_FEATURE_ORDER),
+        "feature_mean": feat_mean.tolist(),
+        "feature_std": feat_std.tolist(),
+        "expert_weights": expert_weights,
+        "expert_costs": {eid: _DEFAULT_EXPERT_COSTS.get(eid, 0.5) for eid in pool},
+        "expert_train_accuracy": expert_train_accuracy,
+        "confidence_threshold": float(config["confidence_threshold"]),
+        "cost_weight": float(config["cost_weight"]),
+        "ood_z_threshold": float(config["ood_z_threshold"]),
+        "runner_up_margin": float(config.get("runner_up_margin", 0.12)),
+        "train_split_sha256": manifest["splits"]["train"]["sha256"],
+        "leakage_free": True,
+    }
+    router_path = _save_router_artifact(artifact, output)
+    artifact_sha = sha256_file(router_path)
+
+    metadata = {
+        "router_id": config["id"],
+        "mode": "multimodal",
+        "train_records": len(records),
+        "experts": list(pool),
+        "expert_train_accuracy": expert_train_accuracy,
+        "leakage_free": True,
+        "router_sha256": artifact_sha,
+    }
+    (output / "metadata.json").write_text(
+        json.dumps(metadata, indent=2, sort_keys=True), encoding="utf-8"
+    )
+    return {
+        "model": "cost_aware_multimodal_logistic",
+        "train_records": len(records),
+        "experts": list(pool),
+        "expert_train_accuracy": expert_train_accuracy,
+        "router_sha256": artifact_sha,
+        "leakage_free": True,
+        "artifact_dir": str(output),
+    }
+
+
 def route_prompt_with_artifact(
     artifact: dict[str, Any],
     prompt: str,
@@ -319,8 +599,27 @@ def route_prompt_with_artifact(
     available_experts: set[str] | None = None,
 ) -> dict[str, Any]:
     """Route a single prompt using only prompt features (zero category leakage)."""
-    features = extract_features(prompt)
-    vec = _vectorize_features(features)
+    feature_order = tuple(artifact.get("feature_order", _FEATURE_ORDER))
+    is_multimodal = (
+        artifact.get("mode") == "multimodal" or len(feature_order) > len(_FEATURE_ORDER)
+    )
+    features = extract_multimodal_features(prompt) if is_multimodal else extract_features(prompt)
+    if (
+        is_multimodal
+        and features.get("is_json_payload", 0.0) == 1.0
+        and features.get("is_valid_json", 0.0) == 0.0
+    ):
+        return {
+            "selected_expert": "abstain",
+            "selected_experts": [],
+            "confidence": 0.0,
+            "ood_score": 0.0,
+            "reason": "malformed_json_payload",
+            "probabilities": {},
+            "utilities": {},
+            "features": features,
+        }
+    vec = _vectorize_features(features, feature_order)
     mean = np.asarray(artifact["feature_mean"], dtype=np.float64)
     std = np.asarray(artifact["feature_std"], dtype=np.float64)
     z_vec = (vec[1:] - mean) / std
@@ -379,10 +678,15 @@ def route_prompt_with_artifact(
 
     # Select best specialist plus at most one complementary runner-up within margin if helpful
     selected = [best_eid]
-    for candidate in ranked[1:]:
-        if probs[candidate] >= thresh and (utilities[best_eid] - utilities[candidate]) <= 0.12:
-            selected.append(candidate)
-            break
+    margin = float(artifact.get("runner_up_margin", 0.12))
+    if margin > 0.0:
+        for candidate in ranked[1:]:
+            if (
+                probs[candidate] >= thresh
+                and (utilities[best_eid] - utilities[candidate]) <= margin
+            ):
+                selected.append(candidate)
+                break
 
     return {
         "selected_expert": best_eid,

@@ -25,9 +25,16 @@ All six previously `passed-smoke-only` Stage 3 phases cleared their held-out `TE
 - **Visual Fusion (`P22-v2`):** Retained `projection` fusion (`40.13%` `[0.3813, 0.4204]`) beat empirically trained `text-only` (`29.00%` `[0.2725, 0.3075]`), `cross-attention` (`28.67%`), `image-only` (`19.54%`), `majority` (`16.67%`), and `random` (`6.83%`) on `2,400` balanced `visual-objective-v2` `TEST` tasks.
 - **Audio & Speech (`P23-v2`–`P24-v2`):** Scratch `AudioConformerTiny` (`803,946` params) reached `84.00%` on unseen speaker `yweweler` (`+15.80 pp` over `LinearAudioProbe` `68.20%`, `ECE = 0.0716`); scratch `CTCAudioASR` (`802,924` params) reached `23.80%` `WER` (`14.65%` `CER`, `40.63%` exact sequence match vs `88.26%` majority `WER`), and `SpeechTextAlignmentV2` beat random `MRR` by `22x–30x` across `256` unique utterances.
 
-## Active Stage 4+ Research Questions (`P25`–`P35`)
+## Unified Multimodal Routing (`P25-MULTIMODAL-ROUTER-V4`, `ADR-0008`, `passed`)
 
-- **Unified Orchestration, World Model, Planning, RL, & Lifecycle (`P25`–`P35`):** Does multimodal routing scale cost savings across perception + graph + text + symbolic tasks? How do world-model rollout horizon error, constrained RL routing, continual-learning regression guards, and `v4` full-deduplication reliability benchmarks perform end-to-end?
+On frozen `multimodal-routing-v1` `TEST` (`1,512` valid + `36` `corrupt_modality` untagged requests across `all_experts`, `require_real_checkpoints=true`; empirical `majority = 6.02%`, `random = 0.26%`):
+- **`multimodal-router` (`router-v4`, `33` structural/lexical/acoustic features):** **`63.62%`** (`962/1512`, marginal 95% CI `[0.6118, 0.6607]`, **paired 95% CI vs `modality-rule`: `[+0.79 pp, +3.11 pp]`**), `cost_adjusted_utility = 0.6103`, **`0.9960`** calls/request (**`11.04x` ↓** vs `all-experts`), **`1.32M`** active parameters/request (**`13.36x` ↓** vs `all-experts`), **`0.00%`** irrelevant expensive calls, **`100.00%` (`36/36`)** corrupt/OOD isolation, `ECE = 0.0517`, `median = 1.469 ms` (`p95 = 22.425 ms`), `1.08 GiB` peak ROCm VRAM.
+- **`modality-rule`:** `61.71%` (`933/1512`, marginal 95% CI `[0.5933, 0.6409]`), utility `0.5353`, `2.167` calls/request, `17.68M` active parameters, `16.67%` irrelevant expensive calls, `94.44%` (`34/36`) corrupt isolation (`197.727 ms` p95).
+- **`all-experts`:** `61.71%` (`933/1512`), utility `0.1866`, `11.0` calls/request, `17.68M` active parameters, `100.0%` irrelevant expensive calls, `94.44%` corrupt isolation.
+
+## Active Stage 4+ Research Questions (`P26`–`P35`)
+
+- **World Model, Planning, RL, & Lifecycle (`P26`–`P35`):** Does a latent world model (`P26`, now `ready`) improve planning and counterfactual reasoning (`P27`)? Can constrained RL routing (`P28`) adaptively outperform static `router-v4`, and how do continual-learning regression guards (`P29`) and `v4` full-deduplication reliability benchmarks (`P33`) perform end-to-end?
 
 ## Scientific rules
 

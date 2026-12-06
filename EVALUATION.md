@@ -6,7 +6,7 @@
 - **Integration tests** verify end-to-end pipelines (`TRAIN` routing → `validation_cal`/`validation_eval` calibration → verifier → consensus → ablation).
 - **Smoke tests** verify miniature GPU/ROCm forward/backward, optimization, and checkpointing (`scripts/gpu-smoke.sh`, `tests/smoke/`). Note: synthetic smoke tasks (such as the historical v1 smoke baselines in `P18`, `P20`–`P24`) never pass downstream milestones (`ADR-0003`, `ADR-0005`).
 - **Full-split validation** evaluates sequence models across **every block** of the `VALIDATION` split (`4,245` blocks = `2,173,440` tokens on `tinystories-smoke-v1`; single-batch `batch 0` evaluations are prohibited).
-- **Frozen test evaluation** runs once per frozen milestone suite (`core-m2-v2`, `core-m2-v3`) and stays out of tuning loops.
+- **Frozen test evaluation** runs once per frozen milestone suite (`core-m2-v2`, `core-m2-v3`, `multimodal-routing-test`) and stays out of tuning loops.
 
 ## Domain metrics
 
@@ -14,7 +14,7 @@
 - **Calibration:** Held-out `ECE`, `Brier` score, and reliability per specialist (`calibrators_by_expert`) measured on `validation_eval` strictly disjoint from `validation_cal`.
 - **Retrieval (`P15`):** Recall@K, MRR, nDCG comparing random, lexical, dense, and hybrid.
 - **Graph / Vision / Audio (`P18-v2`, `P20-v2`–`P24-v2`):** Inductive multi-graph (`relational-graphs-v2`), `fashion-mnist-v1`, `visual-objective-v2`, and speaker-disjoint `fsdd-v1` metrics evaluated on `VALIDATION` and frozen `TEST` against empirical linear-probe, unimodal, majority, and random baselines (`ADR-0007`, `passed`).
-- **Orchestration (`P14`):** Task accuracy (with bootstrap 95% CIs across multiple seeds), coverage, selective accuracy, abstention rate, calls/request, active parameters/request, median and p95 latency, `ECE`, and `Brier`.
+- **Orchestration (`P14`, `P25`):** Task accuracy (marginal and paired bootstrap 95% CIs across multiple seeds), cost-adjusted utility, coverage, selective accuracy, abstention rate, calls/request, active parameters/request, irrelevant expensive invocation rate, corrupt/OOD fault isolation rate, median and p95 latency, `ECE`, and `Brier`.
 
 ## Always report
 
@@ -32,5 +32,5 @@
 
 ## Known Stage 3 (`P25` / `P33`) Evaluation Enhancements
 
-1. **`exact_formalized` confidence assignment:** In `src/hai/evaluation/ablation.py`, outputs verified as structurally/numerically grounded (`strength="exact_formalized"`) currently receive `cal_conf = 1.0`, though neural formalizer operator-order mistakes occur (`9/63` answered `TEST` `word_problems` in `M2-v3`). In `P25`/`P33`, retain calibrated formalization probability rather than forcing `1.0` unless semantically round-trip verified.
+1. **`exact_formalized` confidence assignment (implemented in `P25`, kept backward-compatible for `core-m2-v3`):** In legacy `src/hai/evaluation/ablation.py`, outputs verified as structurally/numerically grounded (`strength="exact_formalized"`) received `cal_conf = 1.0`, though neural formalizer operator-order mistakes occurred (`9/63` answered `TEST` `word_problems` in `M2-v3`). `P25` implemented `preserve_formalized_confidence=True` in `src/hai/verification/layer.py` and enabled it in `src/hai/evaluation/multimodal_system.py` so `exact_formalized` retains the calibrated formalization probability rather than forcing `1.0`.
 2. **Legacy formal-category deduplication:** `core-objective-v3` guarantees `0` prompt overlap on all 3 natural-language/formalizer categories (`language_classification`, `story_comprehension`, `word_problems`), whereas the 6 formal categories reuse `v1`/`v2` generators (`graph_paths` `64/64` overlap, benefiting standalone neural SFT baselines). Future `core-objective-v4` / `P33` will enforce `seen_prompts` uniqueness across all categories.

@@ -5,17 +5,16 @@
 The system is a modular cognitive architecture combining an efficient scratch-trained hybrid neural core with external compiled memory tables, grammar-constrained decoding, deterministic symbolic tools, explicit memory/graph stores, per-specialist calibration, and cost-aware routing. See [docs/research/heterogeneous-edge-intelligence-v2.md](docs/research/heterogeneous-edge-intelligence-v2.md) for the mathematical derivations.
 
 ```text
-Prompt / Task Input
+Prompt / Task Input (text or untagged graph / image / VQA / waveform JSON)
     │
     ▼
-Leakage-Free Task Router (router-v3, prompt-derived features + OOD z-score gate)
+Leakage-Free Multimodal Task Router (router-v4, 33 structural/text/acoustic features + OOD z-score gate)
     │
-    ├──► SymbolicExpert (7 deterministic domains + SymPy / Z3 substitution)
-    ├──► WTableLanguageExpert (18-channel TRAIN-compiled WTableBank + in-context channels)
-    ├──► NeuroSymbolicFormalizerExpert (HYBR-0001-FORMAL-SFT + grounded-number BPE PDA -> Symbolic)
-    ├──► PDANeuralSequenceExpert: hybrid-8-1 (8x Mamba-2 SSD + 1x MLA + FactorEngram + wtable)
-    ├──► PDANeuralSequenceExpert: mamba2-ssd / transformer-mla
-    └──► [Smoke-only / Future M3-M9] GNN (P18), Vision/Audio/Fusion (P20-P24), World/RL (P25+)
+    ├──► core_experts: SymbolicExpert, WTableLanguageExpert, NeuroSymbolicFormalizerExpert,
+    │                  PDANeuralSequenceExpert (hybrid-8-1, mamba2-ssd, transformer-mla)
+    ├──► stage3_experts: gnn-v2 (RelationalGNN), vision-v2 (ConvStemViT), visual-fusion-v2 (FusionModelV2),
+    │                    audio-v2 (AudioConformerTiny), speech-asr-v2 (CTCAudioASR)
+    └──► [Future M3-M9] World Model (P26, ready), Planning & RL (P27-P28), Lifecycle (P29+)
     │
     ▼
 LIFO-Stack PDA Constrained Decoder (bpe-8192-v1 TokenPrefixMap, AgentSpec draft cache)
@@ -40,7 +39,7 @@ MemoryStores (working / episodic / semantic / procedural SQLite) + GraphStore + 
 3. **Externalized knowledge.** Deterministic `TRAIN`-compiled statistical tables (`wtable-lm`), `VerifiedEditOverlay` edits, explicit SQLite memory stores (`src/hai/memory/store.py`), and knowledge graphs (`src/hai/graph/store.py`) offload discrete factual memorization from neural weights.
 4. **No label leakage.** Routers and specialists never read benchmark `category` or ground-truth metadata at inference/evaluation time.
 5. **ROCm-native scratch training.** Sequence cores execute in pure PyTorch/ROCm (`bf16` AMP, cosine warmup, gradient accumulation) inside `16 GB` VRAM without CUDA-only compiled kernels.
-6. **Lazy/minimal routing.** `router-v3` invokes `1.222` experts/request on average on `core-objective-v3` (`11.30M` active parameters vs `100.30M` for `all-experts`).
+6. **Lazy/minimal routing.** `router-v3` invokes `1.222` experts/request on `core-objective-v3` (`11.30M` active parameters vs `100.30M` for `all-experts`), and `router-v4` invokes `0.996` experts/request across all `11` multimodal specialists on `multimodal-routing-v1` (`1.32M` active parameters vs `17.68M` for `modality-rule`/`all-experts`).
 7. **Verification first.** Grammar constraints (LIFO PDA + prompt-grounded numbers) and symbolic solvers (SymPy/Z3) constrain generation and verify solutions deterministically whenever applicable.
 
 ## Implemented Core M2-v3 Components
@@ -59,13 +58,14 @@ MemoryStores (working / episodic / semantic / procedural SQLite) + GraphStore + 
 - **`PDAConstrainedDecoder`:** Per-request immutable LIFO-stack PDA (`Root`, `JsonObject`, `JsonArray`, `JsonString`, `ParenGroup`) over cached `TokenPrefixMap` (`bpe-8192-v1`, with deterministic in-memory BPE fallback for CI clones without ignored artifacts). Enforces balanced parentheses inside `formal_expr`, blocks arbitrary code tokens, constrains numeric literals in `formalizer` mode to prompt-grounded numbers, and budgets speculative drafts with `StructureIsolatedDraftCache`.
 
 ### Routing, Verification, Calibration & Consensus
-- **Router (`src/hai/routing/router.py`):** `TRAIN`-only L2-regularized multi-label logistic router using `17` prompt-derived features, OOD max-`z` abstention, and SHA-256 sidecar enforcement.
-- **Verification (`src/hai/verification/layer.py`):** Independent verification using Z3 (`strength="exact"`), Python `Fraction` (`exact_rational`), operand-grounded formal execution (`exact_formalized`), and consensus conflict detection.
-- **Calibration (`src/hai/calibration/engine.py`):** Disjoint `validation_cal` / `validation_eval` split fitting **per-specialist** (`calibrators_by_expert`) temperature, logistic, and isotonic curves with mandatory `.sha256` sidecars.
+- **Routers (`src/hai/routing/router.py`):** `TRAIN`-only L2-regularized multi-label logistic routers with OOD max-`z` abstention and SHA-256 sidecar enforcement: `router-v3` (`17` text features across `6` `core_experts`) and `router-v4` (`33` text, JSON-structural, and acoustic-waveform features across all `11` `all_experts` with untagged dispatch).
+- **Verification (`src/hai/verification/layer.py`):** Independent verification using Z3 (`strength="exact"`), Python `Fraction` (`exact_rational`), operand-grounded formal execution (`exact_formalized`), and consensus conflict detection. `evidence_hierarchy_consensus` supports `preserve_formalized_confidence=True` (`EVALUATION.md` §1, enabled in `P25`) so `exact_formalized` retains its calibrated formalization probability instead of forcing `1.0`.
+- **Calibration (`src/hai/calibration/engine.py`):** Disjoint `validation_cal` / `validation_eval` split fitting **per-specialist** (`calibrator-v3` + `calibrator-v4` for `speech-asr-v2`, `calibrators_by_expert`) temperature, logistic, and isotonic curves with mandatory `.sha256` sidecars.
 - **Monotonic Consensus (`verification/layer.py`):** Ranks unverified candidate groups by `(max_conf, support_count, mean_conf)` so independent specialist agreement never dilutes a strong specialist below the confidence threshold.
 
-## Explicit Memory, Retrieval, Graph & Pending Stage 3 Components
+## Explicit Memory, Retrieval, Graph & Stage 3–4 Components
 - **Retrieval (`src/hai/retrieval/engine.py`):** Scratch-trained dual encoder + HNSW index + lexical hybrid retrieval (`P15`, `passed`).
 - **Memory & Knowledge Graph (`src/hai/memory/store.py`, `src/hai/graph/store.py`):** SQLite stores separating `working`, `episodic`, `semantic`, and `procedural` memories with explicit trust labels (`untrusted`, `candidate`, `verified`) and conflict linking (`P16`–`P17`, `passed`).
-- **Stage 3 Graph, Vision, Multimodal, Audio, & Speech Specialists (`P18-v2`, `P20-v2`–`P24-v2`, `passed`):** Inductive 3-layer residual `RelationalGNN` (`gnn.py`), `ConvStemViT` (`vision.py`), `SceneImageTextModel` (`multimodal.py`), `FusionModelV2` (`fusion.py`), `LogMelFrontend` + `AudioConformerTiny` (`audio.py`), and `CTCAudioASR` / `SpeechTextAlignmentV2` (`speech.py`), exposed through SHA-256-verified `stage3_experts` (`GraphNeuralExpert`, `VisionExpert`, `VisualReasoningExpert`, `AudioExpert`, `SpeechASRExpert`) in `src/hai/experts/protocol.py`.
-- **Planned (`P25`–`P35`):** Unified multimodal routing (`P25`, now `ready`), world model (`src/hai/world/`), planner (`src/hai/planning/`), constrained RL (`src/hai/reinforcement/`), and local HTTP service (`src/hai/serving/`).
+- **Stage 3 Graph, Vision, Multimodal, Audio, & Speech Specialists (`P18-v2`, `P20-v2`–`P24-v2`, `passed`):** Inductive 3-layer residual `RelationalGNN` (`gnn.py`), `ConvStemViT` (`vision.py`), `SceneImageTextModel` (`multimodal.py`), `FusionModelV2` (`fusion.py`), `LogMelFrontend` + `AudioConformerTiny` (`audio.py`), and `CTCAudioASR` / `SpeechTextAlignmentV2` (`speech.py`), exposed through SHA-256-verified `stage3_experts` (`GraphNeuralExpert`, `VisionExpert`, `VisualReasoningExpert`, `AudioExpert`, `SpeechASRExpert`) and combined via `all_experts` in `src/hai/experts/protocol.py`.
+- **Unified Multimodal Orchestration (`P25`, `passed`, `src/hai/evaluation/multimodal_benchmark.py`, `src/hai/evaluation/multimodal_system.py`):** End-to-end untagged benchmark generation, calibration, and comparison against `modality-rule`, `all-experts`, and empirical baselines under `ADR-0008`.
+- **Planned (`P26`–`P35`):** World model (`P26`, now `ready`, `src/hai/world/`), planner (`src/hai/planning/`), constrained RL (`src/hai/reinforcement/`), and local HTTP service (`src/hai/serving/`).

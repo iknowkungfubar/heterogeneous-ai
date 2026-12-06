@@ -11,6 +11,8 @@ from hai.experts.protocol import (
     SpeechASRExpert,
     VisionExpert,
     VisualReasoningExpert,
+    _parse_modality_payload,
+    all_experts,
     core_experts,
     stage3_experts,
 )
@@ -184,3 +186,78 @@ def test_stage3_experts_end_to_end_sha256_verified_inference(tmp_path: Path) -> 
     assert bad_a.status == "error"
     assert torch.is_tensor(torch.tensor(1))
     assert yaml.safe_dump({"ok": True})
+
+
+def test_untagged_structural_dispatch_and_core_json_guards(tmp_path: Path) -> None:
+    # Explicit modality tags remain exact
+    explicit_vis = json.dumps({"modality": "vision", "image": []})
+    explicit_aud = json.dumps({"modality": "audio", "waveform": [0.1]})
+    assert _parse_modality_payload(explicit_vis, "vision")[0] == "ok"
+    assert _parse_modality_payload(explicit_aud, "speech_asr")[0] == "not_applicable"
+
+    # Untagged structural dispatch works without leaking ground-truth modality
+    graph_payload = json.dumps({"features": [[0.0] * 16], "adjacency": [[1]], "target_node": 0})
+    vision_payload = json.dumps({"image": [[0] * 28] * 28})
+    vqa_payload = json.dumps(
+        {"image": [[0] * 56] * 56, "question": "What garment is in the top-left?"}
+    )
+    wav_payload = json.dumps({"waveform": [0.1] * 320, "sample_rate": 8000})
+
+    assert _parse_modality_payload(graph_payload, "graph")[0] == "ok"
+    assert _parse_modality_payload(graph_payload, "vision")[0] == "not_applicable"
+
+    assert _parse_modality_payload(vision_payload, "vision")[0] == "ok"
+    assert _parse_modality_payload(vision_payload, "visual_qa")[0] == "not_applicable"
+
+    assert _parse_modality_payload(vqa_payload, "visual_qa")[0] == "ok"
+    assert _parse_modality_payload(vqa_payload, "vision")[0] == "not_applicable"
+
+    # Both audio specialists accept untagged waveforms cleanly
+    assert _parse_modality_payload(wav_payload, "audio")[0] == "ok"
+    assert _parse_modality_payload(wav_payload, "speech_asr")[0] == "ok"
+
+    # Corrupt/partial untagged payloads emit structured error
+    assert _parse_modality_payload('{"waveform": [0.1, 0.2', "audio")[0] == "error"
+    assert _parse_modality_payload('{"waveform": [0.1, 0.2', "speech_asr")[0] == "error"
+    assert _parse_modality_payload(json.dumps({"features": [[0.0]]}), "graph")[0] == "error"
+    assert _parse_modality_payload('{"image": [[0.1]', "vision")[0] == "error"
+
+    # Core specialists reject structured JSON payloads cleanly as not_applicable
+    train_rec = {
+        "prompt": "good kind",
+        "category": "language_classification",
+        "answer": "positive",
+    }
+    pool = all_experts(
+        train_records=[train_rec],
+        root=tmp_path,
+        require_real_checkpoints=False,
+    )
+    assert set(pool) == {
+        "symbolic",
+        "wtable-lm",
+        "neuro-symbolic",
+        "transformer-mla",
+        "mamba2-ssd",
+        "hybrid-8-1",
+        "gnn-v2",
+        "vision-v2",
+        "visual-fusion-v2",
+        "audio-v2",
+        "speech-asr-v2",
+    }
+    for payload in (graph_payload, vision_payload, vqa_payload, wav_payload, '{"waveform": [0.1'):
+        for core_id in (
+            "symbolic",
+            "wtable-lm",
+            "neuro-symbolic",
+            "transformer-mla",
+            "mamba2-ssd",
+            "hybrid-8-1",
+        ):
+            res = pool[core_id].answer(f"chk-{core_id}", payload)
+            assert res.status == "not_applicable"
+            assert res.metadata["active_parameters"] == 0
+
+    with pytest.raises(ValueError, match="require_real_checkpoints"):
+        all_experts(root=tmp_path, require_real_checkpoints=True)

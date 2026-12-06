@@ -1017,3 +1017,70 @@ experiments:
     alignment_checkpoint_sha256: 8d1cd19d37519b880bb3f29dbcdf2e5d0ac7f2b128871e580ef6eff918ac5b57
   conclusion: 'CTCAudioASR reached 23.80% WER / 14.65% CER / 40.63% exact sequence accuracy (vs 88.26% majority WER) and utterance alignment beat random MRR by 22x-30x on unseen speaker yweweler; P24 remediated and P25 unlocked.'
   next_action: 'Unlock P25 (Unified multimodal router and expert orchestration) under ADR-0007.'
+- id: P25-MULTIMODAL-ROUTER-V4
+  date: '2026-12-05'
+  hypothesis: 'A 33-feature leakage-free ridge-logistic router (router-v4) dispatching across all 11 governed all_experts via untagged raw payloads and held-out speech calibration beats modality-rule on paired accuracy and cost-adjusted utility while cutting calls >= 5x, active parameters >= 4x, irrelevant expensive calls < 5%, and isolating 100% of corrupt/OOD modality probes.'
+  git_commit: 'PENDING'
+  main_commit: 'PENDING'
+  parent_experiment: P24-SPEECH-CTC-V2
+  dataset: configs/benchmarks/multimodal-routing-v1.yaml
+  dataset_hash: 4de06e306d3cb5375e791addd2d5495d722520274ceedd8ff3011d6590ed7d76
+  tokenizer_hash: 5186f3747fbd6f944ad4e62b09a624c6f2019734260057e348dcdf096da9d4d2
+  model_config: configs/ablation/multimodal-routing-v1.yaml
+  training_config: configs/routing/router-v4.yaml
+  seed: 1337
+  status: passed
+  metrics:
+    train_samples: 1296
+    validation_cal_samples: 648
+    validation_eval_valid_samples: 648
+    validation_eval_corrupt_samples: 24
+    validation_router_accuracy: 0.5941358024691358
+    validation_router_utility: 0.5690061728395062
+    validation_modality_rule_accuracy: 0.5771604938271605
+    validation_modality_rule_utility: 0.4954104938271605
+    validation_paired_accuracy_delta_95ci: [0.0030864197530864196, 0.032407407407407406]
+    test_valid_samples: 1512
+    test_corrupt_samples: 36
+    majority_class_accuracy: 0.06018518518518518
+    random_guess_accuracy: 0.0026455026455026454
+    router_test_accuracy: 0.6362433862433863
+    router_test_95ci: [0.6117724867724867, 0.6607142857142857]
+    router_test_coverage: 0.9583333333333334
+    router_test_selective_accuracy: 0.6639061421670117
+    router_test_verified_accuracy: 0.12632275132275134
+    router_test_utility: 0.6103306878306879
+    router_test_mean_cost: 0.17275132275132274
+    router_test_calls_per_request: 0.996031746031746
+    router_test_active_params: 1322943.6283068783
+    router_test_irrelevant_expensive_call_rate: 0.0
+    router_test_corrupt_isolation_rate: 1.0
+    router_test_ece: 0.05172103007981691
+    router_test_brier: 0.16970622150568307
+    router_test_decision_ece: 0.052429043006359255
+    router_test_decision_brier: 0.17164336019027046
+    router_test_median_latency_ms: 1.4690999960293993
+    router_test_p95_latency_ms: 22.425048399600204
+    modality_rule_test_accuracy: 0.6170634920634921
+    modality_rule_test_95ci: [0.5932539682539683, 0.6408730158730159]
+    modality_rule_test_utility: 0.5353134920634921
+    modality_rule_test_calls_per_request: 2.1666666666666665
+    modality_rule_test_active_params: 17678850.222222224
+    modality_rule_test_irrelevant_expensive_call_rate: 0.16666666666666666
+    modality_rule_test_corrupt_isolation_rate: 0.9444444444444444
+    all_experts_test_accuracy: 0.6170634920634921
+    all_experts_test_utility: 0.18656349206349204
+    all_experts_test_calls_per_request: 11.0
+    all_experts_test_active_params: 17678850.222222224
+    paired_accuracy_delta_vs_modality_rule_95ci: [0.007936507936507936, 0.031084656084656083]
+    calls_reduction_ratio: 11.043824701195218
+    active_params_reduction_ratio: 13.363267976011846
+    peak_memory_bytes: 1164918272
+    router_sha256: 52dd65b8b8da7f45dcd31d471a0f34538acebff1182c714ef34a6c16283dc77b
+    core_calibrator_sha256: 80fecc50a8d11468bb70662056a17f0a7b43f9fd4a0979e63bf622a8dcf7b161
+    multimodal_calibrator_sha256: de009297d85c9df0b85489172880b79b9e3594ac1ed8509a40ad912ea2ffe6ab
+    validation_report_sha256: bd992137c02a3447cf418c9991e61510eb964b46f536e2bf03d7332cda9e5fed
+    test_report_sha256: 36102edb66cd832cdbd580041dac7bd7fab197e353891e022faa76c84ecc6e3d
+    test_split_sha256: d85510d9b94bf1eb227a2cae74db61570785e4cca916e3724e028e078d22ed4f
+  conclusion: 'router-v4 beat modality-rule on frozen TEST accuracy (63.62% vs 61.71%; paired 95% CI [+0.79 pp, +3.11 pp] > 0; overlapping marginal 95% CIs [61.18%, 66.07%] vs [59.33%, 64.09%] under ADR-0008 s4 paired-CI amendment) and cost-adjusted utility (0.6103 vs 0.5353), cut calls 11.04x and active params 13.36x vs all-experts with 0.00% irrelevant expensive calls and 100.00% (36/36) corrupt isolation; P25 passed.'
+  next_action: 'Proceed to P26 (World model).'

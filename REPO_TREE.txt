@@ -56,10 +56,12 @@
     - core-m2-v2.yaml
     - core-m2-v3.yaml
     - core-m2.yaml
+    - multimodal-routing-v1.yaml
   + benchmarks
     - core-v2.yaml
     - core-v3.yaml
     - core.yaml
+    - multimodal-routing-v1.yaml
   + datasets
     - babylm-strict-small.yaml
     - fashion-mnist-v1.yaml
@@ -95,6 +97,7 @@
     - default.yaml
     - router-v2.yaml
     - router-v3.yaml
+    - router-v4.yaml
   + tokenizers
     - bpe-8192.yaml
   + training
@@ -178,6 +181,7 @@
     - P23-v2-audio-fsdd-2026-12-05.md
     - P24-audio-text-speech-2026-09-14.md
     - P24-v2-speech-ctc-alignment-2026-12-05.md
+    - P25-multimodal-routing-2026-12-05.md
     - TEMPLATE.md
   + model-cards
     - .gitkeep
@@ -188,6 +192,7 @@
     - hybrid-8-1-v2.md
     - hybrid-formalizer-v3.md
     - mamba2-ssd-v2.md
+    - router-v4.md
     - speech-ctc-v2.md
     - transformer-baseline-v1.md
     - transformer-mla-v2.md
@@ -285,6 +290,8 @@
       - __init__.py
       - ablation.py
       - benchmark.py
+      - multimodal_benchmark.py
+      - multimodal_system.py
     + experts
       - __init__.py
       - protocol.py
@@ -369,6 +376,7 @@
     - test_hybrid_core.py
     - test_memory.py
     - test_multimodal.py
+    - test_multimodal_routing.py
     - test_pda.py
     - test_protocol.py
     - test_retrieval.py

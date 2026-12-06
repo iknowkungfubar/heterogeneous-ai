@@ -9,15 +9,16 @@ The project combines scratch-trained hybrid neural models (`8:1` Mamba-2 SSD + D
 
 ## Current status
 
-- **Completed core, knowledge, & Stage 3 phases (`passed`):** `P00`–`P24` (core `Mamba-2 SSD` + `8:1 Hybrid Core`, explicit memory/retrieval/knowledge graph, and Stage 3 graph/vision/multimodal/audio/speech specialists).
+- **Completed phases (`passed`):** `P00`–`P25` (core `Mamba-2 SSD` + `8:1 Hybrid Core`, explicit memory/retrieval/knowledge graph, Stage 3 graph/vision/multimodal/audio/speech specialists, and `P25` unified multimodal routing).
 - **Stage 2A scratch language & sequence baselines (full `4,245`-block / `2,173,440`-token `tinystories-smoke-v1` `VALIDATION`, matched `4.92M` `TRAIN` tokens, AMD RX 7900 GRE `bf16`):**
   - Legacy `TFRM-0001`: `ppl = 1243.84` | `GRU-0001`: `ppl = 412.45`
   - `TMLA-0001` (`28.45M` Decoupled-RoPE MLA): `ppl = 33.26`
   - `MSSD-0001` (`33.66M` pure-PyTorch/ROCm Mamba-2 SSD): `ppl = 21.04` (`36.85%` complementarity vs `GRU-0001`)
   - **`HYBR-0001` (`34.37M` 8:1 Mamba-2 SSD + MLA + `FactorEngram` + `1.32 MB` `TRAIN`-compiled `wtable-lm`)**: **`ppl = 19.60`**
 - **Core M2-v3 Milestone (`P14` under [`ADR-0005`](docs/decisions/ADR-0005-core-remediation-and-hybrid-architecture.md) & [`ADR-0006`](docs/decisions/ADR-0006-stage-2b-neuro-symbolic-and-calibration-remediation.md)):** `passed`. On the frozen `576`-sample `core-objective-v3` `TEST` suite (`require_real_checkpoints: true`), `heterogeneous-core` achieved **`96.88%`** accuracy (`558/576`, `95%` CI `[0.9549, 0.9826]`, `99.83%` coverage, `97.04%` selective accuracy, `ECE = 0.0233`, `Brier = 0.0239`), outperforming `symbolic-only` (`66.67%`), standalone neural/table specialists (`9.38%–31.77%`), empirical majority (`8.85%`), and matching `all-experts` (`96.88%`) with **`4.91x` fewer calls/request** (`1.222` vs `6.000`), **`8.88x` fewer active parameters** (`11.30M` vs `100.30M`), and **`252x` lower median latency** (`0.027 ms` vs `6.880 ms`).
-- **Stage 3 Graph & Multimodal Remediation (`P18`, `P20`–`P24` under [`ADR-0007`](docs/decisions/ADR-0007-stage-3-graph-and-multimodal-remediation.md)):** `passed`. All six milestones cleared frozen `TEST` gates against empirical baselines (`P18-v2` `56.01%` vs `43.13%` `FeatureOnlyMLPV2`; `P20-v2` `90.20%` vs `83.97%` `LinearPixelProbe` on MIT `fashion-mnist-v1`; `P21-v2` `32.62%`/`33.20%` exact `R@1` on `1,024` collision-free scenes; `P22-v2` `40.13%` retained `projection` vs `29.00%` `text-only` on balanced `visual-objective-v2`; `P23-v2` `84.00%` vs `68.20%` `LinearAudioProbe` on speaker-disjoint `fsdd-v1`; `P24-v2` `23.80%` `WER` / `40.63%` exact sequence match vs `88.26%` majority `WER`), and expose five SHA-256-verified `stage3_experts` adapters.
-- **Next ready phase:** `P25` (`Unified multimodal router and expert orchestration`, `state=ready`).
+- **Stage 3 Graph & Multimodal Remediation (`P18`, `P20`–`P24` under [`ADR-0007`](docs/decisions/ADR-0007-stage-3-graph-and-multimodal-remediation.md)):** `passed`. All six milestones cleared frozen `TEST` gates against empirical baselines (`P18-v2` `56.01%` vs `43.13%` `FeatureOnlyMLPV2`; `P20-v2` `90.20%` vs `83.97%` `LinearPixelProbe` on MIT `fashion-mnist-v1`; `P21-v2` `32.62%`/`33.20%` exact `R@1` on `1,024` collision-free scenes; `P22-v2` `40.13%` retained `projection` vs `29.00%` `text-only` on balanced `visual-objective-v2`; `P23-v2` `84.00%` vs `68.20%` `LinearAudioProbe` on speaker-disjoint `fsdd-v1`; `P24-v2` `23.80%` `WER` / `40.63%` exact sequence match vs `88.26%` majority `WER`), exposing five SHA-256-verified `stage3_experts` adapters.
+- **Unified Multimodal Routing (`P25` under [`ADR-0008`](docs/decisions/ADR-0008-unified-multimodal-routing-and-orchestration.md)):** `passed`. On frozen `multimodal-routing-v1` `TEST` (`1,512` valid + `36` corrupt untagged requests across `all_experts`, `require_real_checkpoints: true`), `router-v4` achieved **`63.62%`** (`962/1512`, paired 95% CI **`[+0.79 pp, +3.11 pp]`** over `modality-rule` `61.71%`; `cost_adjusted_utility = 0.6103` vs `0.5353`), cutting calls **`11.04x`** (`0.996/req`) and active parameters **`13.36x`** (`1.32M/req`) vs `all-experts`, with `0.00%` irrelevant expensive calls, `100.00%` (`36/36`) corrupt isolation, and `ECE = 0.0517`.
+- **Next ready phase:** `P26` (`World model`, `state=ready`).
 
 The primary research track is trained strictly from random initialization (`TRAIN`-only compiled tables allowed). External pretrained neural checkpoints are never silently used, and negative results remain part of [`experiments/registry.yaml`](experiments/registry.yaml).
 
@@ -48,7 +49,7 @@ input and modality manager
         traceable experience / memory / knowledge graph
 ```
 
-Later phase entries (`P25`–`P35`) describe the planned unified multimodal router, world model, planning, constrained RL orchestration, continual learning, and deployment roadmap; see [`docs/status/phase-state.yaml`](docs/status/phase-state.yaml) for exact phase readiness.
+Later phase entries (`P26`–`P35`) describe the planned world model, planning, constrained RL orchestration, continual learning, and deployment roadmap; see [`docs/status/phase-state.yaml`](docs/status/phase-state.yaml) for exact phase readiness.
 
 ## Reproducible project contract
 
@@ -57,7 +58,7 @@ The repository is governed by these documents:
 - [`MASTER_RUNBOOK.md`](MASTER_RUNBOOK.md) — authoritative specification and lifecycle.
 - [`AGENTS.md`](AGENTS.md) — operating contract for coding agents and contributors.
 - [`docs/research/heterogeneous-edge-intelligence-v2.md`](docs/research/heterogeneous-edge-intelligence-v2.md) — corrected mathematical architecture specification.
-- [`docs/decisions/`](docs/decisions/) — Architecture Decision Records (`ADR-0001` through `ADR-0007`).
+- [`docs/decisions/`](docs/decisions/) — Architecture Decision Records (`ADR-0001` through `ADR-0008`).
 - [`docs/status/phase-state.yaml`](docs/status/phase-state.yaml) — machine-readable progress state.
 - [`docs/task-graph.yaml`](docs/task-graph.yaml) — phase dependencies and deliverables.
 - [`docs/phase-plans/`](docs/phase-plans/) — executable plans for `P00`–`P35` plus remediation plans.
@@ -117,7 +118,7 @@ MLflow data stays in the ignored local `artifacts/mlflow/` directory and binds o
 | `tests/` | Unit, integration, smoke, regression, and acceptance tests |
 | `configs/` | Environment, data, model (`hybrid-8-1`, `mamba2-ssd`, `transformer-mla`, `gnn-v2`, `vision-v2`, `multimodal-v2`, `fusion-v2`, `audio-v2`), routing, benchmark, and ablation configs |
 | `scripts/` | Scaffold, environment, experiment, backup, and verification commands |
-| `docs/` | Architecture spec, phase plans, ADRs (`ADR-0001`–`ADR-0007`), dataset/model cards, and experiment reports |
+| `docs/` | Architecture spec, phase plans, ADRs (`ADR-0001`–`ADR-0008`), dataset/model cards, and experiment reports |
 | `experiments/` | Registry and immutable run-record boundary |
 | `data/` | Data-layout placeholders and manifests; raw/processed datasets are excluded from Git |
 | `artifacts/` | Generated-artifact layout; binaries/checkpoints/tables are excluded from Git |

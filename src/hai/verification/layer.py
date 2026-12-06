@@ -295,6 +295,7 @@ def evidence_hierarchy_consensus(
     candidates: list[tuple[ExpertResult, VerificationResult, float]],
     *,
     confidence_threshold: float = 0.55,
+    preserve_formalized_confidence: bool = False,
 ) -> dict[str, object]:
     """Resolve candidates using MASTER_RUNBOOK §6 evidence hierarchy."""
     exact_verified = [
@@ -306,11 +307,23 @@ def evidence_hierarchy_consensus(
         exact_answers = {str(res.answer) for res, _, _ in exact_verified}
         if len(exact_answers) == 1:
             best_res, best_chk, best_conf = max(exact_verified, key=lambda item: item[2])
+            has_strict_exact = any(
+                chk.strength in {"exact", "exact_rational"} for _, chk, _ in exact_verified
+            )
+            conf_out = (
+                float(best_conf)
+                if (
+                    preserve_formalized_confidence
+                    and not has_strict_exact
+                    and best_chk.strength == "exact_formalized"
+                )
+                else 1.0
+            )
             return {
                 "status": "verified",
                 "answer": best_res.answer,
                 "strength": best_chk.strength,
-                "confidence": 1.0,
+                "confidence": conf_out,
                 "supporting_experts": [res.expert_id for res, _, _ in exact_verified],
             }
         return {

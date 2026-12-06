@@ -1,0 +1,9 @@
+id: router-v4
+mode: multimodal
+output_dir: artifacts/routers/router-v4
+confidence_threshold: 0.20
+cost_weight: 0.15
+ood_z_threshold: 12.0
+runner_up_margin: 0.0
+leakage_free: true
+promotion_metric: final_multimodal_task_utility_not_router_accuracy_alone

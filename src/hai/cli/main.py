@@ -43,6 +43,7 @@ from hai.routing.router import (
     build_router_dataset,
     evaluate_router,
     route_prompt,
+    train_multimodal_router,
     train_router,
 )
 from hai.symbolic.reasoning import (
@@ -205,9 +206,20 @@ def main(argv: list[str] | None = None) -> int:
     router_sub = router.add_subparsers(dest="router_command", required=True)
     router_dataset = router_sub.add_parser("build-dataset", help="build TRAIN-only router metadata")
     router_dataset.add_argument("--benchmark", required=True)
+    router_mm_dataset = router_sub.add_parser(
+        "build-multimodal-dataset",
+        help="build split-isolated untagged multimodal-routing-v1 dataset",
+    )
+    router_mm_dataset.add_argument(
+        "--config",
+        type=Path,
+        default=Path("configs/benchmarks/multimodal-routing-v1.yaml"),
+    )
+    router_mm_dataset.add_argument("--overwrite", action="store_true")
     router_train = router_sub.add_parser("train", help="train the interpretable router")
-    router_train.add_argument("--config", type=Path, required=True)
-    router_train.add_argument("--benchmark", required=True)
+    router_train.add_argument("--mode", choices=("core", "multimodal"), default="core")
+    router_train.add_argument("--config", type=Path, default=None)
+    router_train.add_argument("--benchmark", default=None)
     router_train.add_argument("--split", choices=("train",), default="train")
     router_evaluate = router_sub.add_parser(
         "evaluate", help="evaluate router utility and expert cost"
@@ -219,6 +231,21 @@ def main(argv: list[str] | None = None) -> int:
     router_route.add_argument("--config", type=Path, required=True)
     router_route.add_argument("--category", required=True)
     router_route.add_argument("--prompt", required=True)
+    system = sub.add_parser("system", help="evaluate unified multimodal orchestration suites")
+    system_sub = system.add_subparsers(dest="system_command", required=True)
+    system_eval = system_sub.add_parser(
+        "evaluate", help="evaluate multimodal-routing validation or frozen TEST suite"
+    )
+    system_eval.add_argument(
+        "--suite",
+        choices=("multimodal-routing-validation", "multimodal-routing-test"),
+        required=True,
+    )
+    system_eval.add_argument(
+        "--config",
+        type=Path,
+        default=Path("configs/ablation/multimodal-routing-v1.yaml"),
+    )
     calibrate_parser = sub.add_parser(
         "calibrate", help="fit validation-only confidence calibration"
     )
@@ -980,16 +1007,54 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "router":
         try:
+            if args.router_command == "build-multimodal-dataset":
+                from hai.evaluation.multimodal_benchmark import (
+                    MultimodalBenchmarkError,
+                    build_multimodal_benchmark,
+                )
+
+                try:
+                    result = build_multimodal_benchmark(
+                        args.config, Path.cwd(), overwrite=args.overwrite
+                    )
+                except MultimodalBenchmarkError as exc:
+                    parser.error(str(exc))
+                result["tracking"] = log_cli_run(
+                    "router-build-multimodal-dataset",
+                    result,
+                    tags={"phase": "P25", "command": "router-build-multimodal-dataset"},
+                )
+                print(json.dumps(result, indent=2, sort_keys=True))
+                return 0
+            if args.router_command == "train" and args.mode == "multimodal":
+                cfg = args.config or Path("configs/routing/router-v4.yaml")
+                bench = Path(args.benchmark or "configs/benchmarks/multimodal-routing-v1.yaml")
+                result = train_multimodal_router(cfg, bench, Path.cwd(), args.split)
+                result["tracking"] = log_cli_run(
+                    "router-train-multimodal",
+                    result,
+                    tags={"phase": "P25", "command": "router-train-multimodal"},
+                    params={"split": args.split},
+                )
+                print(json.dumps(result, indent=2, sort_keys=True))
+                return 0
+
             benchmark_config = (
                 _benchmark_config_path(args.benchmark)
-                if args.router_command != "route"
+                if args.router_command != "route" and args.benchmark is not None
                 else None
             )
             if args.router_command == "build-dataset":
+                if benchmark_config is None:
+                    parser.error("router build-dataset requires --benchmark")
                 result = build_router_dataset(benchmark_config, Path.cwd())
             elif args.router_command == "train":
+                if args.config is None or benchmark_config is None:
+                    parser.error("router train --mode core requires --config and --benchmark")
                 result = train_router(args.config, benchmark_config, Path.cwd(), args.split)
             elif args.router_command == "evaluate":
+                if benchmark_config is None:
+                    parser.error("router evaluate requires --benchmark")
                 result = evaluate_router(args.config, benchmark_config, Path.cwd(), args.split)
             elif args.router_command == "route":
                 result = route_prompt(args.config, args.prompt, args.category, Path.cwd())
@@ -1003,6 +1068,39 @@ def main(argv: list[str] | None = None) -> int:
             )
             print(json.dumps(result, indent=2, sort_keys=True))
         except (RouterError, OSError, KeyError, json.JSONDecodeError) as exc:
+            parser.error(str(exc))
+        return 0
+    if args.command == "system":
+        if args.system_command != "evaluate":
+            return 2
+        from hai.common.checkpoints import write_sha256_sidecar
+        from hai.evaluation.multimodal_system import (
+            MultimodalSystemError,
+            evaluate_multimodal_system,
+        )
+
+        try:
+            result = evaluate_multimodal_system(args.config, Path.cwd(), suite=args.suite)
+            report_path = Path("artifacts/ablations") / f"{args.suite}.json"
+            written = write_report(result, report_path)
+            report_sha = write_sha256_sidecar(report_path)
+            print(
+                json.dumps(
+                    {
+                        **written,
+                        "report_sha256": report_sha,
+                        "tracking": log_cli_run(
+                            f"system-{args.suite}",
+                            result,
+                            tags={"phase": "P25", "command": "system-evaluate"},
+                            params={"suite": args.suite},
+                        ),
+                    },
+                    indent=2,
+                    sort_keys=True,
+                )
+            )
+        except (MultimodalSystemError, CalibrationError, RouterError, OSError, KeyError) as exc:
             parser.error(str(exc))
         return 0
     if args.command == "model":

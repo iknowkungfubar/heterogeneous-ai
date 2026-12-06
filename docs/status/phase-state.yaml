@@ -1,5 +1,5 @@
 project: heterogeneous-ai
-current_phase: P25
+current_phase: P26
 status: active
 phases:
   P00:
@@ -239,18 +239,20 @@ phases:
     notes: 'Remediated under ADR-0007: scratch CTCAudioASR (802,924 params) reached 23.80% WER / 14.65% CER / 40.63% exact sequence accuracy vs 88.26% majority WER on unseen speaker yweweler, and SpeechTextAlignmentV2 beat random MRR by 22x-30x across 256 unique utterances.'
   P25:
     name: Unified multimodal router and expert orchestration
-    status: ready
+    status: passed
     depends_on:
     - P24
-    evidence: []
-    notes: 'Unlocked after all six Stage 3 remediations (P18, P20-P24) passed under ADR-0007 with SHA-256-verified stage3_experts adapters.'
+    evidence:
+    - docs/experiment-reports/P25-multimodal-routing-2026-12-05.md
+    - docs/model-cards/router-v4.md
+    notes: 'Executed under ADR-0008: on frozen multimodal-routing-v1 TEST (1,512 valid + 36 corrupt, require_real_checkpoints=true), router-v4 reached 63.62% vs modality-rule 61.71% (paired 95% CI [+0.79 pp, +3.11 pp]; utility 0.6103 vs 0.5353), cut calls 11.04x (0.996/req) and active params 13.36x (1.32M/req) vs all-experts with 0.00% irrelevant expensive calls, 100.00% (36/36) corrupt isolation, and ECE 0.0517.'
   P26:
     name: World model
-    status: blocked
+    status: ready
     depends_on:
     - P25
     evidence: []
-    notes: ''
+    notes: 'Unlocked after P25 unified multimodal routing passed all ADR-0008 acceptance gates.'
   P27:
     name: Planning and counterfactual reasoning
     status: blocked
