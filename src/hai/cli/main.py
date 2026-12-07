@@ -548,6 +548,32 @@ def main(argv: list[str] | None = None) -> int:
     plan_cf.add_argument("--model-dir", type=Path, default=None)
     plan_cf.add_argument("--jepa-dir", type=Path, default=None)
     plan_cf.add_argument("--require-real-checkpoints", action="store_true")
+    rl = sub.add_parser(
+        "rl", help="train and evaluate compute-aware constrained RL orchestration"
+    )
+    rl_sub = rl.add_subparsers(dest="rl_command", required=True)
+    rl_train = rl_sub.add_parser(
+        "train-router", help="cache TRAIN outcomes, fit XGBoost baseline, and train rl-router-v1"
+    )
+    rl_train.add_argument(
+        "--environment", choices=("orchestration-v1",), default="orchestration-v1"
+    )
+    rl_train.add_argument(
+        "--config", type=Path, default=Path("configs/reinforcement/orchestration-v1.yaml")
+    )
+    rl_train.add_argument("--require-real-checkpoints", action="store_true")
+    rl_eval = rl_sub.add_parser(
+        "evaluate-router", help="evaluate rl-router-v1 against static, supervised, and all-experts"
+    )
+    rl_eval.add_argument("--against", default="static,xgboost,all-experts")
+    rl_eval.add_argument(
+        "--environment", choices=("orchestration-v1",), default="orchestration-v1"
+    )
+    rl_eval.add_argument("--split", choices=("validation", "test"), default="validation")
+    rl_eval.add_argument(
+        "--config", type=Path, default=Path("configs/reinforcement/orchestration-v1.yaml")
+    )
+    rl_eval.add_argument("--require-real-checkpoints", action="store_true")
     args = parser.parse_args(argv)
     if args.command == "env-check":
         return env_check()
@@ -1298,6 +1324,51 @@ def main(argv: list[str] | None = None) -> int:
                 return 2
             print(json.dumps(result, indent=2, sort_keys=True))
         except (PlanningError, OSError, KeyError, ValueError, json.JSONDecodeError) as exc:
+            parser.error(str(exc))
+        return 0
+    if args.command == "rl":
+        from hai.reinforcement.env import ReinforcementError
+
+        try:
+            if args.rl_command == "train-router":
+                from hai.reinforcement.train import train_rl_orchestrator
+
+                result = train_rl_orchestrator(
+                    args.config,
+                    Path.cwd(),
+                    environment=args.environment,
+                    require_real_checkpoints=args.require_real_checkpoints,
+                )
+                result["tracking"] = log_cli_run(
+                    f"rl-train-{args.environment}",
+                    result,
+                    tags={"phase": "P28", "command": "rl-train-router"},
+                    params={"environment": args.environment},
+                )
+            elif args.rl_command == "evaluate-router":
+                from hai.reinforcement.evaluate import evaluate_rl_orchestration
+
+                against_list = [
+                    item.strip() for item in str(args.against).split(",") if item.strip()
+                ]
+                result = evaluate_rl_orchestration(
+                    args.config,
+                    Path.cwd(),
+                    environment=args.environment,
+                    split=args.split,
+                    against=against_list,
+                    require_real_checkpoints=args.require_real_checkpoints,
+                )
+                result["tracking"] = log_cli_run(
+                    f"rl-evaluate-{args.split}",
+                    result,
+                    tags={"phase": "P28", "command": "rl-evaluate-router", "split": args.split},
+                    params={"environment": args.environment, "split": args.split},
+                )
+            else:
+                return 2
+            print(json.dumps(result, indent=2, sort_keys=True))
+        except (ReinforcementError, OSError, KeyError, ValueError, json.JSONDecodeError) as exc:
             parser.error(str(exc))
         return 0
     if args.command == "model":

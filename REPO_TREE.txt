@@ -96,6 +96,8 @@
     - world.yaml
   + planning
     - gridworld-plan-v1.yaml
+  + reinforcement
+    - orchestration-v1.yaml
   + routing
     - default.yaml
     - router-v2.yaml
@@ -190,6 +192,7 @@
     - P25-multimodal-routing-2026-12-05.md
     - P26-world-model-2026-12-06.md
     - P27-planning-counterfactual-2026-12-06.md
+    - P28-rl-orchestration-2026-12-06.md
     - TEMPLATE.md
   + model-cards
     - .gitkeep
@@ -201,6 +204,7 @@
     - hybrid-formalizer-v3.md
     - mamba2-ssd-v2.md
     - planner-v1.md
+    - rl-router-v1.md
     - router-v4.md
     - speech-ctc-v2.md
     - transformer-baseline-v1.md
@@ -340,6 +344,11 @@
       - world_search.py
     + reinforcement
       - __init__.py
+      - baselines.py
+      - env.py
+      - evaluate.py
+      - policy.py
+      - train.py
     + reporting
       - __init__.py
     + retrieval
@@ -401,6 +410,7 @@
     - test_pda.py
     - test_planning.py
     - test_protocol.py
+    - test_reinforcement.py
     - test_retrieval.py
     - test_router.py
     - test_schema.py

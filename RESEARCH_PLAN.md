@@ -46,9 +46,9 @@ On frozen layout-disjoint `gridworld-v1` `TEST` (`128` unseen layouts, `require_
 - **Uncertainty respect (`world-jepa-v1`, `tau = 0.70` vs `0.00`):** On standard `TEST`, `tau = 0.70` raised selective accuracy from `99.22%` to **`100.00%`** (`126/126`); on `64` `L >= 10` key-door stress layouts, `tau = 0.70` raised selective accuracy from `26.56%` to **`85.71%`** (**`+59.15 pp`**) and cut model-induced failures **`2.5x`** (`7.81% -> 3.13%`).
 - **Counterfactual reasoning:** Both `world-model-v1` and `world-jepa-v1` reached **`100.00%`** (`256/256`, 95% CI `[1.000, 1.000]`) branch-ranking accuracy vs `48.44%` `random` (`+51.56 pp`, paired CI `[+45.31, +57.42]`), `50.00%` `majority-class`, and `0.39%` `copy-state`, with `100%` `provenance: "simulation"` and `verified: False`.
 
-## Active Stage 4+ Research Questions (`P28`–`P35`)
+## Active Stage 4+ Research Questions (`P29`–`P35`)
 
-- **RL Orchestration & Lifecycle (`P28`–`P35`):** Can constrained RL routing (`P28`, now `ready`) adaptively outperform static `router-v4`, and how do continual-learning regression guards (`P29`) and `v4` full-deduplication reliability benchmarks (`P33`) perform end-to-end?
+- **RL Orchestration (`P28`, `passed`) & Lifecycle (`P29`–`P35`):** `P28` established that constrained PPO (`rl-router-v1`) clears all `ADR-0011` safety/efficiency gates and beats `router-v4` (`+0.0240` reward, 95% CI `[+0.0129, +0.0355]`), while fair `TRAIN`-fitted `xgboost-router-v1` achieves higher reward (`0.4811` vs `0.4759`) and accuracy (`64.35%` vs `64.09%`) and is honestly retained (`rl_promoted: false`). Next (`P29`–`P35`): how do continual-learning regression guards (`P29`, now `ready`) and `v4` full-deduplication reliability benchmarks (`P33`) perform end-to-end?
 
 ## Scientific rules
 

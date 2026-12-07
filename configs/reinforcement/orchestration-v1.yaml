@@ -1,0 +1,48 @@
+id: orchestration-v1
+environment: orchestration-v1
+benchmark_config: configs/benchmarks/multimodal-routing-v1.yaml
+ablation_config: configs/ablation/multimodal-routing-v1.yaml
+router_v4_dir: artifacts/routers/router-v4
+core_calibrator_artifact: artifacts/calibration/calibrator-v3.json
+multimodal_calibrator_artifact: artifacts/calibration/calibrator-v4.json
+max_expert_calls: 3
+cost_weight: 0.15
+expensive_cost_threshold: 0.25
+ood_z_threshold: 12.0
+consensus_confidence_threshold: 0.20
+reward_verified_bonus: 0.10
+reward_correct: 1.00
+reward_wrong: -0.50
+reward_abstain: 0.00
+reward_corrupt_isolate: 0.10
+reward_corrupt_answer: -1.00
+hidden_dims: [128, 64]
+bc_warmup_epochs: 15
+bc_learning_rate: 0.002
+learning_rate: 0.0003
+gamma: 0.99
+gae_lambda: 0.95
+clip_eps: 0.2
+entropy_coef: 0.015
+entropy_coef_end: 0.003
+value_coef: 0.5
+max_grad_norm: 0.5
+ppo_epochs: 6
+minibatch_size: 128
+rollout_episodes_per_update: 256
+updates: 80
+warmup_no_step0_abstain_frac: 0.0
+seeds: [1337, 2027, 31415]
+synthetic_corrupt_fraction: 0.05
+rl_abstain_threshold_grid: [0.0, 0.20, 0.25, 0.30, 0.35]
+xgb_n_estimators: 120
+xgb_max_depth: 4
+xgb_learning_rate: 0.08
+xgb_seed: 1337
+confidence_threshold_grid: [0.15, 0.20, 0.25, 0.30, 0.35]
+runner_up_margin_grid: [0.0, 0.12]
+bootstrap_seeds: [1337, 2027, 31415]
+bootstrap_iterations: 1000
+output_dir: artifacts/reinforcement/orchestration-v1
+rl_output_dir: artifacts/reinforcement/rl-router-v1
+xgb_output_dir: artifacts/reinforcement/xgboost-router-v1

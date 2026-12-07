@@ -4,13 +4,13 @@ This repository is governed by a dependency-ordered phase system (`P00`–`P35`)
 
 ## Current repository state
 
-- **`P00`–`P27`:** `passed` (including full M2-v3 core remediation under [`ADR-0005`](docs/decisions/ADR-0005-core-remediation-and-hybrid-architecture.md)/[`ADR-0006`](docs/decisions/ADR-0006-stage-2b-neuro-symbolic-and-calibration-remediation.md), Stage 3 graph/vision/VQA/audio/CTC-ASR remediations under [`ADR-0007`](docs/decisions/ADR-0007-stage-3-graph-and-multimodal-remediation.md), unified multimodal routing `router-v4` under [`ADR-0008`](docs/decisions/ADR-0008-unified-multimodal-routing-and-orchestration.md), `P26` GridWorld transition model `world-model-v1` under [`ADR-0009`](docs/decisions/ADR-0009-world-model-and-horizon-rollouts.md), and `P27` exact/world-model planning & counterfactual reasoning under [`ADR-0010`](docs/decisions/ADR-0010-planning-and-counterfactual-reasoning.md) — **Milestone M7 complete**).
-- **`P28`:** `ready` — Compute-aware reinforcement learning orchestration (`ADR-0011` + `P28-IMPLEMENTATION-PLAN.md` ready for execution, unlocked after `P27` passed all `ADR-0010` frozen `TEST` gates).
-- **`P29`–`P35`:** `blocked` until upstream dependencies pass.
+- **`P00`–`P28`:** `passed` (including full M2-v3 core remediation under [`ADR-0005`](docs/decisions/ADR-0005-core-remediation-and-hybrid-architecture.md)/[`ADR-0006`](docs/decisions/ADR-0006-stage-2b-neuro-symbolic-and-calibration-remediation.md), Stage 3 graph/vision/VQA/audio/CTC-ASR remediations under [`ADR-0007`](docs/decisions/ADR-0007-stage-3-graph-and-multimodal-remediation.md), unified multimodal routing `router-v4` under [`ADR-0008`](docs/decisions/ADR-0008-unified-multimodal-routing-and-orchestration.md), `P26` GridWorld transition model `world-model-v1` under [`ADR-0009`](docs/decisions/ADR-0009-world-model-and-horizon-rollouts.md), `P27` exact/world-model planning & counterfactual reasoning under [`ADR-0010`](docs/decisions/ADR-0010-planning-and-counterfactual-reasoning.md), and `P28` compute-aware RL orchestration under [`ADR-0011`](docs/decisions/ADR-0011-compute-aware-rl-orchestration.md) with honest verdict `rl_promoted: false`, `retained_default_router: xgboost-router-v1`).
+- **`P29`:** `ready` — Continual learning and regression protection (unlocked after `P28` passed all `ADR-0011` frozen `TEST` gates).
+- **`P30`–`P35`:** `blocked` until upstream dependencies pass.
 
 ## Starting a session
 
-1. Read [`README.md`](README.md), [`AGENTS.md`](AGENTS.md), [`MASTER_RUNBOOK.md`](MASTER_RUNBOOK.md), [`docs/decisions/ADR-0011-compute-aware-rl-orchestration.md`](docs/decisions/ADR-0011-compute-aware-rl-orchestration.md), and [`docs/phase-plans/P28-IMPLEMENTATION-PLAN.md`](docs/phase-plans/P28-IMPLEMENTATION-PLAN.md).
+1. Read [`README.md`](README.md), [`AGENTS.md`](AGENTS.md), [`MASTER_RUNBOOK.md`](MASTER_RUNBOOK.md), and the `P29` plan when available under [`docs/phase-plans/`](docs/phase-plans/).
 2. Run on the host:
 
 ```bash
@@ -22,7 +22,7 @@ sha256sum -c SHA256SUMS.txt --quiet
 Expected phase-check output on current `main`:
 
 ```text
-First dependency-ready phase: P28 — Compute-aware reinforcement learning orchestration (state=ready)
+First dependency-ready phase: P29 — Continual learning and regression protection (state=ready)
 ```
 
 For GPU/ROCm work inside the pinned container:

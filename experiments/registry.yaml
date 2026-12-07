@@ -1238,3 +1238,121 @@ experiments:
     counterfactual_report_sha256: 9162680e6044afb95f1d2a4a95e19ff356ed4d8e16380bb904a99cebc487b3b5
   conclusion: 'Exact BFS/A* achieved 100.00% on 128 frozen TEST layouts (A* 3.61x fewer expansions at 1.000 optimality); world-model-search (world-model-v1) reached 99.22% real success (0.78% model-induced failures, 1.000 optimality, +75.00 pp over random-walk); calibrated tau=0.70 on world-jepa-v1 improved selective accuracy (+0.78 pp standard TEST; +59.15 pp and 2.5x lower model-induced failures on 64 long-horizon key-door TEST layouts); counterfactual ranking reached 100.00% (256/256) with 100% simulation provenance; P27 passed.'
   next_action: 'Unlock P28 (Compute-aware reinforcement learning orchestration).'
+- id: P28-RL-ORCHESTRATION-V1
+  phase: P28
+  date: '2026-12-06'
+  status: passed
+  hypothesis: 'A constrained finite-action PPO orchestrator (rl-router-v1, |A|=13, 18,510 params) with hard safety guards (OrchestrationPolicyGuard) and TRAIN-only behavior-cloning warmup can learn compute-aware multi-step routing over frozen Stage 1-3 experts, beat router-v4/static/all-experts on orchestration reward with zero guard violations and 100% corrupt isolation, and either earn promotion over fair TRAIN-fitted xgboost-router-v1 or honestly retain the supervised winner under ADR-0011 section 4.'
+  git_commit: PENDING_COMMIT_1
+  main_commit: PENDING_COMMIT_1
+  environment: 'ROCm 6.3.4 container (hai), torch==2.7.1+rocm6.3, GPU AMD Radeon RX 7900 GRE; MLflow runs train=a7fc6ca17cf7449a9c52a83386c950b4 test=f5524c192c6d44fa8479f43b88478a61'
+  config: configs/reinforcement/orchestration-v1.yaml
+  data_hashes:
+    manifest_sha256: 4de06e306d3cb5375e791addd2d5495d722520274ceedd8ff3011d6590ed7d76
+    train_sha256: 9d9bb4cae6531e1c5c1a1ecf698604748066c4343c76d1380350da85ba72f28a
+    validation_cal_sha256: 11889e240eaab9a6384d16aa51029647127e3e780632564d2d950f09a4abe980
+    validation_eval_sha256: 18114da4dc7e8364f539c832b996ccaa7a80465f211938dec6b2def03e0e66f9
+    test_sha256: d85510d9b94bf1eb227a2cae74db61570785e4cca916e3724e028e078d22ed4f
+    cache_train_sha256: 3aa825bf93555d5f8afd50ef9c7aa4cacd13b68c79e8423d0e70bc22bbd0917f
+    feature_stats_sha256: e2afa6ee184b96d763639ed853f36614dbb26d8ce46bd63238a395be60f137d8
+  seeds:
+  - 1337
+  - 2027
+  - 31415
+  selected_seed: 2027
+  selected_abstain_threshold: 0.30
+  rl_promoted: false
+  retained_default_router: xgboost-router-v1
+  metrics:
+    validation_eval:
+      empirical_majority_acc: 0.0694
+      empirical_random_acc: 0.0031
+      peak_vram_bytes: 1164918272
+      rl_reward: 0.3965
+      rl_reward_ci95: [0.3442, 0.4490]
+      rl_acc: 0.5895
+      rl_coverage: 0.9244
+      rl_selective_acc: 0.6377
+      rl_utility: 0.5643
+      rl_mean_calls: 1.0062
+      rl_corrupt_isolation: 1.0000
+      rl_irrelevant_expensive_rate: 0.0000
+      rl_ece: 0.0732
+      rl_brier: 0.1692
+      xgb_reward: 0.3873
+      xgb_acc: 0.5802
+      xgb_utility: 0.5569
+      xgb_mean_calls: 0.9306
+      xgb_ece: 0.0771
+      router_v4_reward: 0.3849
+      router_v4_acc: 0.5941
+      router_v4_utility: 0.5690
+      router_v4_mean_calls: 0.9923
+      static_reward: 0.2990
+      all_experts_reward: -0.0510
+    test:
+      empirical_majority_acc: 0.0602
+      empirical_random_acc: 0.0026
+      peak_vram_bytes: 1164918272
+      all_mandatory_gates_passed: true
+      rl_reward: 0.4759
+      rl_reward_ci95: [0.4423, 0.5094]
+      rl_acc: 0.6409
+      rl_acc_ci95: [0.6171, 0.6640]
+      rl_coverage: 0.9239
+      rl_selective_acc: 0.6936
+      rl_verified_acc: 0.1263
+      rl_utility: 0.6155
+      rl_mean_cost: 0.1693
+      rl_mean_calls: 1.0040
+      rl_call_reduction_vs_all_experts: 10.96
+      rl_active_params: 1330675
+      rl_guard_violations: 0
+      rl_corrupt_isolation: 1.0000
+      rl_irrelevant_expensive_rate: 0.0000
+      rl_ece: 0.0288
+      rl_brier: 0.1523
+      rl_decision_ece: 0.0282
+      rl_latency_median_ms: 1.543
+      rl_latency_p95_ms: 26.214
+      xgb_reward: 0.4811
+      xgb_reward_ci95: [0.4485, 0.5142]
+      xgb_acc: 0.6435
+      xgb_acc_ci95: [0.6197, 0.6667]
+      xgb_coverage: 0.9259
+      xgb_selective_acc: 0.6950
+      xgb_verified_acc: 0.1257
+      xgb_utility: 0.6205
+      xgb_mean_cost: 0.1536
+      xgb_mean_calls: 0.9385
+      xgb_call_reduction_vs_all_experts: 11.72
+      xgb_active_params: 1279588
+      xgb_corrupt_isolation: 1.0000
+      xgb_irrelevant_expensive_rate: 0.0026
+      xgb_ece: 0.0412
+      xgb_brier: 0.1432
+      xgb_decision_ece: 0.0415
+      xgb_latency_median_ms: 2.950
+      xgb_latency_p95_ms: 7.210
+      router_v4_reward: 0.4519
+      router_v4_acc: 0.6362
+      router_v4_utility: 0.6103
+      router_v4_mean_cost: 0.1728
+      router_v4_mean_calls: 0.9960
+      router_v4_ece: 0.0517
+      static_reward: 0.3648
+      static_acc: 0.6171
+      all_experts_reward: 0.0154
+      all_experts_acc: 0.6171
+      paired_reward_diff_vs_router_v4_ci95: [0.0129, 0.0355]
+      paired_reward_diff_vs_xgboost_ci95: [-0.0142, 0.0034]
+      paired_reward_diff_vs_static_ci95: [0.0945, 0.1275]
+      paired_reward_diff_vs_all_experts_ci95: [0.4447, 0.4769]
+  artifact_hashes:
+    rl_checkpoint_sha256: 1855816bb63fccf95cffa19447f8c8ab1907b24de9f5b6776d1e36111bca233b
+    rl_numpy_weights_sha256: 3e182cbe23fd5233aee763b62d2df7c9c2f2d8dca88a2528e33504cf3a79dc30
+    xgb_router_sha256: 02a7e73daba4870bc99cce7b9d9e38c3c059df023de3dbdc71e592af519cdcc6
+    validation_report_sha256: 8b7646a7eab9a61047b05e94b865730622cf2dc77c3cc90948e593300ddc745f
+    test_report_sha256: c2cdbcb4b14cc62918329ac665fe75a5ca2691348ba8a60fe5670236359c3c5a
+  conclusion: 'rl-router-v1 cleared all Mandatory Gates 1-4 on frozen TEST (0 guard violations, 36/36 corrupt isolation, 0.00% irrelevant expensive calls, 10.96x call reduction vs all-experts, lowest ECE=0.0288, and +0.0240 orchestration reward over router-v4 with 95% CI [+0.0129, +0.0355]). However, fair TRAIN-fitted xgboost-router-v1 achieved higher reward (0.4811 vs 0.4759), accuracy (64.35% vs 64.09%), utility (0.6205 vs 0.6155), and lower cost (0.1536 vs 0.1693; paired reward 95% CI [-0.0142, +0.0034]). Per ADR-0011 section 4, record rl_promoted=false, retain xgboost-router-v1 as default, mark P28 passed, and unlock P29.'
+  next_action: 'Unlock P29 (Continual learning and regression protection).'

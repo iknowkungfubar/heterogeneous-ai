@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed — Ready for `P28` Execution (`2026-12-06`). Extends [ADR-0003](ADR-0003-evaluation-before-multimodality.md), [ADR-0008](ADR-0008-unified-multimodal-routing-and-orchestration.md), [ADR-0009](ADR-0009-world-model-and-horizon-rollouts.md), and [ADR-0010](ADR-0010-planning-and-counterfactual-reasoning.md) to begin **Milestone M8 (Learned Orchestration and Lifelong Controls)** by defining the sandboxed finite-action orchestration MDP (`orchestration-v1`), compute-aware reward function, constrained PPO policy (`rl-router-v1`), fair supervised gradient-boosted baseline (`xgboost-router-v1`), empirical comparison contract (`static`, `router-v4`, `xgboost`, `all-experts`), honest promotion-or-rejection rule, and `hai rl` CLI for `P28`.
+Accepted — Executed (`2026-12-06`; `P28` `passed`; `rl_promoted: false`, `retained_default_router: xgboost-router-v1`). Extends [ADR-0003](ADR-0003-evaluation-before-multimodality.md), [ADR-0008](ADR-0008-unified-multimodal-routing-and-orchestration.md), [ADR-0009](ADR-0009-world-model-and-horizon-rollouts.md), and [ADR-0010](ADR-0010-planning-and-counterfactual-reasoning.md) to begin **Milestone M8 (Learned Orchestration and Lifelong Controls)** by defining the sandboxed finite-action orchestration MDP (`orchestration-v1`), compute-aware reward function, constrained PPO policy (`rl-router-v1`), fair supervised gradient-boosted baseline (`xgboost-router-v1`), empirical comparison contract (`static`, `router-v4`, `xgboost`, `all-experts`), honest promotion-or-rejection rule, and `hai rl` CLI for `P28`. See [`P28-rl-orchestration-2026-12-06.md`](../experiment-reports/P28-rl-orchestration-2026-12-06.md).
 
 ## Context
 
