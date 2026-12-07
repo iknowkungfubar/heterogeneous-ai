@@ -20,7 +20,7 @@ The project combines scratch-trained hybrid neural models (`8:1` Mamba-2 SSD + D
 - **Unified Multimodal Routing (`P25` under [`ADR-0008`](docs/decisions/ADR-0008-unified-multimodal-routing-and-orchestration.md)):** `passed`. On frozen `multimodal-routing-v1` `TEST` (`1,512` valid + `36` corrupt untagged requests across `all_experts`, `require_real_checkpoints: true`), `router-v4` achieved **`63.62%`** (`962/1512`, paired 95% CI **`[+0.79 pp, +3.11 pp]`** over `modality-rule` `61.71%`; `cost_adjusted_utility = 0.6103` vs `0.5353`), cutting calls **`11.04x`** (`0.996/req`) and active parameters **`13.36x`** (`1.32M/req`) vs `all-experts`, with `0.00%` irrelevant expensive calls, `100.00%` (`36/36`) corrupt isolation, and `ECE = 0.0517`.
 - **World Model (`P26` under [`ADR-0009`](docs/decisions/ADR-0009-world-model-and-horizon-rollouts.md)):** `passed`. On frozen `gridworld-v1` `TEST` (`128` unseen BFS-solvable layouts, `768` trajectories, `require_real_checkpoints: true`), retained scratch `GridWorldTransitionNet` (`world-model-v1`, `1,037,194` params) achieved **`100.00%`** (`H=1`), **`100.00%`** (`H=2`), **`99.74%`** (`H=5`), and **`99.61%`** (`H=10`, `95%` CI `[0.9909, 1.0000]`) exact state accuracy with **`0.00%` illegal states**, calibrated `ECE = 0.0019`, and `100%` `provenance: "simulation"`, beating `copy-state` (`8.98%` `H=10`), `naive-kinematics` (`8.20%` `H=10`), `linear-transition` (`8.98%` `H=10`), and controlled `LatentJEPAWorldModel` (`world-jepa-v1`, `89.06%` `H=10`).
 - **Planning & Counterfactual Reasoning (`P27` under [`ADR-0010`](docs/decisions/ADR-0010-planning-and-counterfactual-reasoning.md)):** `passed`. On frozen `gridworld-v1` `TEST` (`128` unseen layouts, `require_real_checkpoints: true`), exact `BFS` and `A*` reached **`100.00%`** (`A*` `3.61x` fewer mean expansions: `6.44` vs `23.26`, `path_optimality_ratio = 1.000`); batched `world-model-search` (`world-model-v1`, `tau = 0.70`) achieved **`99.22%`** real goal success (`127/128`, **`+75.00 pp`** vs `random-walk` `24.22%`, `1.000` optimality, `0.78%` model-induced failures, `0.00%` hazard collisions); calibrated uncertainty gating (`tau = 0.70` vs `0.00`) on `world-jepa-v1` raised selective accuracy on standard `TEST` (`100.00%` vs `99.22%`) and `64` disjoint `L >= 10` key-door stress layouts (`85.71%` vs `26.56%`, `2.5x` lower model-induced failures); and counterfactual action/intervention ranking reached **`100.00%`** (`256/256` vs `48.44%` random / `0.39%` `copy-state`) with `100%` `provenance: "simulation"` and `verified: False`.
-- **Next ready phase:** `P28` (`Compute-aware reinforcement learning orchestration`, `state=ready`).
+- **Next ready phase:** `P28` (`Compute-aware reinforcement learning orchestration`, `state=ready`; plan & gate defined in [`ADR-0011`](docs/decisions/ADR-0011-compute-aware-rl-orchestration.md) and [`P28-IMPLEMENTATION-PLAN.md`](docs/phase-plans/P28-IMPLEMENTATION-PLAN.md)).
 
 The primary research track is trained strictly from random initialization (`TRAIN`-only compiled tables allowed). External pretrained neural checkpoints are never silently used, and negative results remain part of [`experiments/registry.yaml`](experiments/registry.yaml).
 
@@ -60,7 +60,7 @@ The repository is governed by these documents:
 - [`MASTER_RUNBOOK.md`](MASTER_RUNBOOK.md) — authoritative specification and lifecycle.
 - [`AGENTS.md`](AGENTS.md) — operating contract for coding agents and contributors.
 - [`docs/research/heterogeneous-edge-intelligence-v2.md`](docs/research/heterogeneous-edge-intelligence-v2.md) — corrected mathematical architecture specification.
-- [`docs/decisions/`](docs/decisions/) — Architecture Decision Records (`ADR-0001` through `ADR-0010`).
+- [`docs/decisions/`](docs/decisions/) — Architecture Decision Records (`ADR-0001` through `ADR-0011`).
 - [`docs/status/phase-state.yaml`](docs/status/phase-state.yaml) — machine-readable progress state.
 - [`docs/task-graph.yaml`](docs/task-graph.yaml) — phase dependencies and deliverables.
 - [`docs/phase-plans/`](docs/phase-plans/) — executable plans for `P00`–`P35` plus remediation plans.
@@ -120,7 +120,7 @@ MLflow data stays in the ignored local `artifacts/mlflow/` directory and binds o
 | `tests/` | Unit, integration, smoke, regression, and acceptance tests |
 | `configs/` | Environment, data, model (`hybrid-8-1`, `mamba2-ssd`, `transformer-mla`, `gnn-v2`, `vision-v2`, `multimodal-v2`, `fusion-v2`, `audio-v2`, `world`, `world-jepa`), planning (`gridworld-plan-v1`), routing, benchmark, and ablation configs |
 | `scripts/` | Scaffold, environment, experiment, backup, and verification commands |
-| `docs/` | Architecture spec, phase plans, ADRs (`ADR-0001`–`ADR-0010`), dataset/model cards, and experiment reports |
+| `docs/` | Architecture spec, phase plans, ADRs (`ADR-0001`–`ADR-0011`), dataset/model cards, and experiment reports |
 | `experiments/` | Registry and immutable run-record boundary |
 | `data/` | Data-layout placeholders and manifests; raw/processed datasets are excluded from Git |
 | `artifacts/` | Generated-artifact layout; binaries/checkpoints/tables are excluded from Git |
