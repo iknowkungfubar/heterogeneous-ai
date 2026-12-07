@@ -1243,8 +1243,8 @@ experiments:
   date: '2026-12-06'
   status: passed
   hypothesis: 'A constrained finite-action PPO orchestrator (rl-router-v1, |A|=13, 18,510 params) with hard safety guards (OrchestrationPolicyGuard) and TRAIN-only behavior-cloning warmup can learn compute-aware multi-step routing over frozen Stage 1-3 experts, beat router-v4/static/all-experts on orchestration reward with zero guard violations and 100% corrupt isolation, and either earn promotion over fair TRAIN-fitted xgboost-router-v1 or honestly retain the supervised winner under ADR-0011 section 4.'
-  git_commit: PENDING_COMMIT_1
-  main_commit: PENDING_COMMIT_1
+  git_commit: a125430
+  main_commit: a125430
   environment: 'ROCm 6.3.4 container (hai), torch==2.7.1+rocm6.3, GPU AMD Radeon RX 7900 GRE; MLflow runs train=a7fc6ca17cf7449a9c52a83386c950b4 test=f5524c192c6d44fa8479f43b88478a61'
   config: configs/reinforcement/orchestration-v1.yaml
   data_hashes:
