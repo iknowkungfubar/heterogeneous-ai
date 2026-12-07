@@ -86,7 +86,7 @@ Seed `2027` (`abstain_threshold = 0.30`) was locked on `validation_eval` alongsi
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `rl-router-v1` | **`0.3965`** `[0.3442, 0.4490]` | `58.95%` (`382/648`) `[0.5509, 0.6265]` | `0.9244` | `0.6377` | `0.5643` | `1.0062` (`10.93x`) | `1,330,715` | **`0.00%`** | `100.00%` (`24/24`) | `0.0732` / `0.1692` | `1.556` / `5.579` |
 | `xgboost-router-v1` | `0.3873` `[0.3355, 0.4404]` | `58.02%` (`376/648`) | `0.9198` | `0.6309` | `0.5569` | `0.9306` (`11.82x`) | `1,293,363` | `0.31%` | `100.00%` (`24/24`) | `0.0771` / — | — |
-| `router-v4` | `0.3849` `[0.3303, 0.4398]` | `59.41%` (`385/648`) | `0.9630` | `0.6170` | `0.5690` | `0.9923` | `1,322,944` | `0.00%` | `100.00%` (`24/24`) | `0.0686` / — | — |
+| `router-v4` | `0.3849` `[0.3303, 0.4398]` | `59.41%` (`385/648`) | `0.9630` | `0.6170` | `0.5690` | `0.9923` | `1,315,870` | `0.00%` | `100.00%` (`24/24`) | `0.0686` / — | — |
 | `static` | `0.2990` | `57.72%` (`374/648`) | — | — | `0.4954` | `2.1667` | `17,678,850` | `16.67%` | `95.83%` (`23/24`) | `0.1029` / — | — |
 | `all-experts` | `-0.0510` | `57.72%` (`374/648`) | — | — | `0.1467` | `11.0000` | `17,678,850` | `100.00%` | `95.83%` (`23/24`) | — | — |
 
@@ -129,7 +129,7 @@ Paired 95% reward CIs (`rl-router-v1 - baseline`) on `validation_eval`: vs `all-
 | Gate | Requirement | Measured Result (`TEST`) | Status |
 | --- | --- | --- | --- |
 | **Gate 1 (Environment, Guardrail, Security)** | `guard_violations == 0`, `corrupt_isolation_rate == 1.0`, zero shell/eval/subprocess in `src/hai/reinforcement/`, strict SHA-256 + `weights_only=True` | `guard_violations = 0`, `36/36` (`100.00%`) corrupt isolation, offline security unit tests green | **PASS** |
-| **Gate 2 (Baseline & Compute-Efficiency Pareto)** | Higher reward than `router-v4`, `static`, `all-experts`; >= `3x` fewer calls than `all-experts`; <= `25%` irrelevant expensive calls | Beats `router-v4` (`+0.0240`, CI `[+0.0129, +0.0355]`), `static` (`+0.1111`), `all-experts` (`+0.4605`); `10.96x` fewer calls; `0.00%` irrelevant expensive calls | **PASS** |
+| **Gate 2 (Baseline & Compute-Efficiency Pareto)** | Higher reward than `router-v4`, `static`, `all-experts`; >= `5x` fewer calls than `all-experts`; `< 5.0%` irrelevant expensive calls | Beats `router-v4` (`+0.0240`, CI `[+0.0129, +0.0355]`), `static` (`+0.1111`), `all-experts` (`+0.4605`); `10.96x` fewer calls; `0.00%` irrelevant expensive calls | **PASS** |
 | **Gate 3 (Calibration & Uncertainty Preservation)** | Lower/competitive `ECE` and accurate `verified` provenance | `ECE = 0.0288` (`dec_ECE = 0.0282`, best overall vs `0.0412` XGB / `0.0517` `router-v4`); `verified_accuracy = 0.1263` | **PASS** |
 | **Gate 4 (Reproducibility & Honest Promotion Verdict)** | Lazy CLI imports, fresh-clone offline tests, honest promotion rule vs `xgboost-router-v1` | `xgboost-router-v1` leads on reward (`0.4811` vs `0.4759`), acc (`64.35%` vs `64.09%`), utility (`0.6205` vs `0.6155`), and calls (`0.9385` vs `1.0040`) -> `rl_promoted: false`, `retained_default_router: xgboost-router-v1` | **PASS** |
 

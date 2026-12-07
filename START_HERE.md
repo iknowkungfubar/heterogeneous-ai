@@ -10,7 +10,7 @@ This repository is governed by a dependency-ordered phase system (`P00`–`P35`)
 
 ## Starting a session
 
-1. Read [`README.md`](README.md), [`AGENTS.md`](AGENTS.md), [`MASTER_RUNBOOK.md`](MASTER_RUNBOOK.md), and the `P29` plan when available under [`docs/phase-plans/`](docs/phase-plans/).
+1. Read [`README.md`](README.md), [`AGENTS.md`](AGENTS.md), [`MASTER_RUNBOOK.md`](MASTER_RUNBOOK.md), [`docs/decisions/ADR-0011-compute-aware-rl-orchestration.md`](docs/decisions/ADR-0011-compute-aware-rl-orchestration.md), and [`docs/phase-plans/P29-continual-learning-and-regression-protection.md`](docs/phase-plans/P29-continual-learning-and-regression-protection.md).
 2. Run on the host:
 
 ```bash
@@ -32,12 +32,12 @@ docker compose run --rm hai pytest -m 'not slow' -q
 ```
 
 3. For a fresh bootstrap scaffold check (`P00`-only layout), run `python3 scripts/verify-scaffold.py --fresh`.
-4. Work only on the active ready milestone (`P28`); do **not** skip ahead to `P29+` while `P28` remains incomplete.
+4. Work only on the active ready milestone (`P29`); do **not** skip ahead to `P30+` while `P29` remains incomplete.
 
 ## Instruction for an AI coding agent
 
-> Read `AGENTS.md`, `MASTER_RUNBOOK.md`, `ARCHITECTURE.md`, `RESEARCH_PLAN.md`, `DATA.md`, `EVALUATION.md`, `SECURITY.md`, `REPRODUCIBILITY.md`, `docs/task-graph.yaml`, `docs/status/phase-state.yaml`, `experiments/registry.yaml`, `docs/decisions/ADR-0011-compute-aware-rl-orchestration.md`, `docs/phase-plans/P28-IMPLEMENTATION-PLAN.md`, and `docs/phase-plans/P28-compute-aware-reinforcement-learning-orchestration.md`. Run `make check` and `python3 scripts/verify-scaffold.py`. Work only on the first dependency-ready phase (`P28` next) unless explicitly authorized. Never start long GPU runs, alter protected verification anchors, weaken tests, use pretrained neural weights in the scratch-training path, or fabricate experiment evidence.
+> Read `AGENTS.md`, `MASTER_RUNBOOK.md`, `ARCHITECTURE.md`, `RESEARCH_PLAN.md`, `DATA.md`, `EVALUATION.md`, `SECURITY.md`, `REPRODUCIBILITY.md`, `docs/task-graph.yaml`, `docs/status/phase-state.yaml`, `experiments/registry.yaml`, `docs/decisions/ADR-0011-compute-aware-rl-orchestration.md`, and `docs/phase-plans/P29-continual-learning-and-regression-protection.md`. Run `make check` and `python3 scripts/verify-scaffold.py`. Work only on the first dependency-ready phase (`P29` next) unless explicitly authorized. Never start long GPU runs, alter protected verification anchors, weaken tests, use pretrained neural weights in the scratch-training path, or fabricate experiment evidence.
 
 ## Key distinction
 
-`P28` (`ready`) introduces compute-aware constrained RL orchestration over verified `P00`–`P27` components, while later `P29`–`P35` phase plans describe downstream roadmap interfaces that remain `blocked`. Check [`docs/status/phase-state.yaml`](docs/status/phase-state.yaml) and [`docs/phase-plans/INDEX.md`](docs/phase-plans/INDEX.md) for what is implemented vs planned.
+`P29` (`ready`) introduces continual learning and regression protection over verified `P00`–`P28` components, while later `P30`–`P35` phase plans describe downstream roadmap interfaces that remain `blocked`. Check [`docs/status/phase-state.yaml`](docs/status/phase-state.yaml) and [`docs/phase-plans/INDEX.md`](docs/phase-plans/INDEX.md) for what is implemented vs planned.

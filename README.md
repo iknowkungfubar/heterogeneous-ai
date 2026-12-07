@@ -52,7 +52,7 @@ input and modality manager
         traceable experience / memory / knowledge graph
 ```
 
-Later phase entries (`P28`–`P35`) describe the planned constrained RL orchestration, continual learning, lifecycle, and deployment roadmap; see [`docs/status/phase-state.yaml`](docs/status/phase-state.yaml) for exact phase readiness.
+Later phase entries (`P29`–`P35`) describe the planned continual learning, lifecycle, and deployment roadmap; see [`docs/status/phase-state.yaml`](docs/status/phase-state.yaml) for exact phase readiness.
 
 ## Reproducible project contract
 
